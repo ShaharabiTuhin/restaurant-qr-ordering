@@ -1,0 +1,8 @@
+{
+  "description": "এই ভাই (eivhai.com) — a restaurant QR ordering system with a customer table menu, kitchen display, waiter call, and bill payment for Bangladeshi restaurants and cafes.",
+  "entry": "client/dist/index.html",
+  "name": "এই ভাই — Restaurant QR Ordering",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "restaurant-qr-ordering"
+}

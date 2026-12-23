@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS printer_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  restaurant_id INTEGER NOT NULL DEFAULT 1,
+  size_mm INTEGER NOT NULL,
+  printer_model TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL
+);

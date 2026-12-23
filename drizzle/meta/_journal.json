@@ -1,0 +1,181 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797966098193,
+      "tag": "0001_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797966098193,
+      "tag": "0002_restaurant_ordering_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797966213484,
+      "tag": "0003_pin_lockout",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797966254837,
+      "tag": "0004_order_prep_minutes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797966306839,
+      "tag": "0005_game_scores_and_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797966349535,
+      "tag": "0006_restaurant_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797967140596,
+      "tag": "0007_portpos_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797967651002,
+      "tag": "0008_bookings_expenses_extra_time_toggles",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797967828350,
+      "tag": "0009_offers_reviews_stock_spice_setup_referral",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797968320817,
+      "tag": "0010_wifi_recipe_staff_delivery_branches",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797968523819,
+      "tag": "0011_pin_resets",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797968724241,
+      "tag": "0012_table_seats_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797968856820,
+      "tag": "0013_tips_charity_fund",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797968856820,
+      "tag": "0014_bill_share_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797968947626,
+      "tag": "0015_cash_pending_table_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797969016845,
+      "tag": "0016_order_id_daily_serial",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797969471826,
+      "tag": "0017_printer_settings_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797969941484,
+      "tag": "0018_menu_item_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797970040117,
+      "tag": "0019_waiter_call_alarm",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797970250886,
+      "tag": "0020_multi_floor_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797973858786,
+      "tag": "0021_menu_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797977558174,
+      "tag": "0022_qr_secret_broadcasts_drop_wifi_chef_pin",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797981089556,
+      "tag": "0023_anonymous_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798018649363,
+      "tag": "0024_offline_sync_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798018649363,
+      "tag": "0025_hardware_bundle_orders",
+      "breakpoints": true
+    }
+  ]
+}

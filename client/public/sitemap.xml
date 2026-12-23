@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Regenerate on the production backend: one eivhai.com/<slug> URL per active
+     restaurant so public profile pages are indexable. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://eivhai.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://eivhai.com/cafe-agrabad</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://eivhai.com/dhaba-house</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://eivhai.com/rooftop-71</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+</urlset>

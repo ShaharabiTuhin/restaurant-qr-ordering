@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /manager
+Disallow: /owner
+Disallow: /chef
+
+Sitemap: https://eivhai.com/sitemap.xml

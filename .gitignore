@@ -1,0 +1,28 @@
+# Dependencies / build output
+node_modules/
+dist/
+client/dist/
+server/dist/
+.space-build/
+.space-build-*/
+audits/
+.harness/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data
+app.db
+app.db-*
+*.sqlite
+*.sqlite3
+blobs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
