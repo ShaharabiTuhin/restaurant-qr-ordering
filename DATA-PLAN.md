@@ -250,3 +250,22 @@ No table number stored, so a suggestion cannot be tied to a party.
 Entry points: customer More menu + after order/bill button.
 Spam rate-limit per restaurant; manager/owner mark seen/resolved
 (suggestions table, migration 0023).
+
+Production stack decision (23 Dec 2026, owner chose the best option):
+**Laravel (PHP) API + MySQL + React PWA frontend** — supersedes the
+earlier NestJS plan. Rationale: multi-tenancy/subscription/admin are
+Laravel's strength, MySQL is native, cheap Bangladeshi shared hosting
+runs PHP/MySQL (low launch cost), and PHP/Laravel closes an owner
+skill gap. Architecture: Sanctum auth (PIN login kept, bcrypt/argon2
+hashes, throttle rate limits), single-DB multi-tenancy scoped by
+restaurant_id with pretty slug routes + per-table QR tokens, queues +
+scheduler for prepaid subscription billing (trial/pay-before/grace/
+suspend) and SMS/email, Laravel Reverb WebSockets for the chef screen
+on a VPS with the existing 3s polling as shared-hosting fallback,
+offline outbox sync API (`POST /api/sync`, client-UUID idempotency via
+sync_receipts, last-write-wins), PortPos per-restaurant keys encrypted
+server-side with callback verification, Docker compose (app + MySQL +
+queue + Reverb) for VPS/AWS. Full plan + migration steps from the
+hosted demo are in README.md ("Production architecture"). No feature
+changes in this decision. Source ZIP v6:
+workspace/your_files/restaurant-qr-ordering-source-v6.zip.

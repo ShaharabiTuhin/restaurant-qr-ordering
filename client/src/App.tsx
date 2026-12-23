@@ -6725,7 +6725,7 @@ function ManagerView({
         <div className="mt-3 rounded-xl border border-[var(--brand-line)] bg-white p-4 text-sm leading-relaxed text-[var(--dim)]">
           <p>
             This hosted build mirrors the production architecture so it ports cleanly: the backend is
-            organised NestJS-style, one module per domain — <strong className="text-[var(--brand-ink)]">tenants/subscriptions</strong>,{" "}
+            organised Laravel-style, one module per domain — <strong className="text-[var(--brand-ink)]">tenants/subscriptions</strong>,{" "}
             <strong className="text-[var(--brand-ink)]">menu</strong>,{" "}
             <strong className="text-[var(--brand-ink)]">orders</strong>,{" "}
             <strong className="text-[var(--brand-ink)]">billing</strong>,{" "}
@@ -6740,10 +6740,12 @@ function ManagerView({
             <code>payment_attempts</code> and <code>waiter_calls</code> — every row scoped by restaurant_id.
           </p>
           <p className="mt-2">
-            To run it as a standalone product: <strong className="text-[var(--brand-ink)]">NestJS + MySQL</strong>,
-            containerised with <strong className="text-[var(--brand-ink)]">Docker</strong> (app + MySQL
-            services in one compose file), deployable to any VPS or AWS. The module boundaries and
-            table names above carry over unchanged.
+            To run it as a standalone product: <strong className="text-[var(--brand-ink)]">Laravel (PHP) API + MySQL</strong>{" "}
+            with this React PWA as the frontend — Sanctum auth, queues/scheduler for prepaid
+            subscription billing, Reverb (or polling) for the live chef screen, and the same
+            offline outbox sync API. It runs on cheap Bangladeshi shared hosting or a small VPS,
+            or containerised with Docker. The module boundaries and table names above carry
+            over unchanged.
           </p>
         </div>
       </section>

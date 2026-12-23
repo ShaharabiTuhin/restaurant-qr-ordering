@@ -2,10 +2,10 @@ import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk"
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "./schema";
 
-// Multi-tenant SaaS backend, organised NestJS-style: one module per domain
+// Multi-tenant SaaS backend, organised Laravel-style: one module per domain
 // (tenants/subscriptions, menu, orders, billing, payments, staff, games),
 // each action acting as a controller endpoint over the relational SQL schema
-// in schema.ts — ports 1:1 to NestJS + MySQL + Docker. Every operational row
+// in schema.ts — ports 1:1 to a Laravel (PHP) API + MySQL. Every operational row
 // carries restaurant_id and every query is scoped by it, so tenants are fully
 // isolated server-side.
 
@@ -24,8 +24,8 @@ const DAY = 24 * 60 * 60 * 1000;
 // server-side on customer reads of table data and all customer writes.
 const DEMO_SLUGS = new Set(["cafe-agrabad", "dhaba-house", "rooftop-71"]);
 const WEAK_PINS = new Set(["1234", "0000", "1111", "2222", "9999", "123456", "password"]);
-// In-memory rate limiter (per server instance; production NestJS build
-// should move this to Redis / a gateway limiter). Keyed by action + scope.
+// In-memory rate limiter (per server instance; production Laravel build
+// should use Laravel's rate limiter (throttle middleware) + cache store). Keyed by action + scope.
 const rateBuckets = new Map<string, number[]>();
 function rateLimit(key: string, max: number, windowMs: number) {
   const now = Date.now();
@@ -709,7 +709,7 @@ async function seedTables(ctx: Ctx, restaurantId: number, count: number) {
 
 // Demo data for a tenant (first run / manager reset). Repository/service
 // boundary: every action goes through ctx.db + this schema, so swapping the
-// hosted SQLite store for the owner's own MySQL (NestJS + TypeORM/Prisma) is
+// hosted SQLite store for the owner's own MySQL (Laravel + Eloquent) is
 // a config/adapter change — table names and module boundaries stay the same.
 async function seedDemoData(ctx: Ctx, restaurantId: number) {
   const db = ctx.db<typeof schema>();
@@ -885,7 +885,7 @@ async function getRestaurant(ctx: Ctx, restaurantId: number) {
 }
 
 // PINs and reset codes are stored only as hashes (salted, iterated).
-// Production NestJS build should use bcrypt/argon2; this hosted demo uses a
+// Production Laravel build should use Hash::make (bcrypt/argon2); this hosted demo uses a
 // salted iterated hash so plaintext PINs never sit in the database.
 function hashSecret(secret: string): string {
   let h1 = 0xdeadbeef ^ 0x9e3779b9;
@@ -1312,8 +1312,7 @@ async function tableLeaderboard(ctx: Ctx, restaurantId: number, game: "quiz" | "
 /* ---------------- PortPos payment module ----------------
    PortPos (formerly PortWallet, by Portonics Limited) is a Bangladesh Bank
    licensed PSO and PCI DSS Level 1 gateway: card 2.5% + ৳1, bKash/Nagad/net
-   banking 2.2% + ৳1, no setup or monthly fee. In production (NestJS + MySQL
-   + Docker) this module creates a PortPos invoice from the backend with the
+   banking 2.2% + ৳1, no setup or monthly fee. In production (Laravel API + MySQL) this module creates a PortPos invoice from the backend with the
    merchant keys held in env vars, redirects the customer to PortPos's hosted
    checkout, and only marks a bill paid after verifying PortPos's callback /
    IPN server-side. Here the same flow runs as a labelled sandbox simulation:

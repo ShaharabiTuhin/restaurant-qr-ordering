@@ -76,9 +76,9 @@ software runs on the restaurant's own phone/tablet.
    point at eivhai.com. Restaurant URL pattern:
    `eivhai.com/<restaurant-slug>?table=T107` (in this build the QR
    encodes `?r=<slug>&table=<n>&k=<token>`; map the pretty path to it
-   on the production server). Shared hosting (e.g. Hostinger Premium)
-   cannot run this backend — buy the domain only and host the app on a
-   proper server/VPS or PaaS.
+   on the production server). The chosen production stack is
+   **Laravel (PHP) + MySQL**, which runs on cheap Bangladeshi shared
+   hosting or a small VPS — no expensive server needed to launch.
 
 ## What is in this ZIP
 
@@ -94,10 +94,82 @@ software runs on the restaurant's own phone/tablet.
 - `brand/` — final এই ভাই logo + brand sheet (original files).
 
 This source is in the Muse web-artifact format (typed actions +
-per-artifact SQLite). It runs as-is inside Muse. For standalone
-deployment outside Muse, port the actions to **NestJS + MySQL + Docker**
-(the owner's target stack) — the action handlers map 1:1 to REST
-endpoints and the schema is already relational.
+per-artifact SQLite). It runs as-is inside Muse as the hosted demo.
+
+## Production architecture (chosen stack: Laravel + MySQL)
+
+Owner decision, 23 Dec 2026: the production stack is **Laravel (PHP)
+API + MySQL + this React PWA frontend** — not NestJS. Why Laravel
+fits this product best: multi-tenancy, subscription billing and admin
+panels are Laravel's home ground; MySQL is its natural database;
+Bangladeshi shared hosting runs PHP/MySQL cheaply, so launch cost
+stays low for small restaurants; and PHP/Laravel closes a real skill
+gap for the owner. The one thing to plan carefully is real-time
+(chef screen), handled below.
+
+- **Frontend:** the existing React + TypeScript PWA, built to static
+  files and served by Laravel (or any static host) at eivhai.com.
+  It talks to the API over JSON; the offline outbox/read-cache code
+  (`client/src/offline.ts`) carries over unchanged.
+- **Backend:** Laravel API. Each hosted action maps 1:1 to a REST
+  endpoint, grouped by domain module (tenants/subscriptions, menu,
+  orders, billing, payments, staff, games, suggestions, hardware).
+  Eloquent models mirror `server/src/schema.ts` table-for-table;
+  Laravel migrations replace the Drizzle ones.
+- **Multi-tenancy:** single database, every operational table carries
+  `restaurant_id`; a global Eloquent scope + middleware resolves the
+  tenant from the slug and scopes every query, so tenants stay fully
+  isolated exactly as in this build. Pretty URL
+  `eivhai.com/<slug>?table=T107` is a Laravel route that resolves the
+  slug + table and verifies the per-table QR token server-side.
+- **Auth:** Laravel **Sanctum** tokens for manager/platform sessions
+  (PIN login stays: PIN verified against a bcrypt/argon2 hash via
+  `Hash::make`, lockout + `throttle` rate limiting built in).
+  Customers and the chef display stay no-login, guarded by the
+  per-table QR secret token as today.
+- **Queues + scheduler:** Laravel queues (database driver is enough
+  to start; Redis later) for SMS/email PIN resets, receipt/broadcast
+  jobs and PortPos callback processing. The scheduler runs the
+  **prepaid subscription billing** daily: trial-end reminders,
+  pay-before due notices, grace start (ordering paused) and
+  suspension after the 3-day grace — the same `billingOf` rules.
+- **Real-time chef screen:** **Laravel Reverb** (first-party
+  WebSockets) broadcasting new-order / waiter-call events to the
+  kitchen and manager screens on a VPS; on shared hosting without
+  WebSocket support, fall back to the current 3-second polling —
+  the UI already polls, so both modes work.
+- **Offline sync API:** `POST /api/sync` accepts the outbox batch;
+  each queued write carries its client UUID, the server records it
+  in `sync_receipts` and dedupes retries (idempotent — no duplicate
+  orders/bills), last-write-wins in sync-arrival order with client +
+  server timestamps kept, exactly as implemented here.
+- **PortPos:** per-restaurant merchant keys stored encrypted
+  server-side (Laravel `Crypt`), never sent to the frontend (masked
+  in manager UI). Invoice creation, hosted-checkout redirect and
+  server-side callback/IPN verification (tenant, table token,
+  amount, invoice) before a bill is marked paid.
+- **Hosting:** start on cheap BD shared hosting (PHP + MySQL) or a
+  small VPS; **Docker** (app + MySQL + queue worker + Reverb in one
+  compose file) when moving to a VPS/AWS. HTTPS everywhere, daily
+  MySQL backups.
+
+### Migration steps from this hosted demo
+
+1. `laravel new eivhai` (API), configure MySQL, Sanctum, queues.
+2. Recreate the schema as Laravel migrations from
+   `server/src/schema.ts` (same table/column names); seed plans and
+   demo tenants only in a demo environment.
+3. Port each action in `server/src/actions.ts` to a controller
+   method, keeping validation, tenant scoping, PIN checks, rate
+   limits and the prepaid `billingOf` rules identical.
+4. Point the React client's `api.ts` at the Laravel endpoints
+   (same request/response shapes), keep the offline outbox as-is,
+   and implement `POST /api/sync` with UUID dedupe.
+5. Wire Reverb events (or keep polling), scheduler billing jobs,
+   SMS/email provider, and real PortPos keys per restaurant.
+6. Deploy on shared hosting/VPS with HTTPS, set each restaurant's
+   public ordering link, reprint QR cards, scan-test a printed card,
+   change demo PINs, and remove demo tenants before charging.
 
 ## Security model (current state, honestly)
 
@@ -133,8 +205,9 @@ Implemented:
 
 Production blockers (must do before charging real restaurants):
 
-- [ ] Port to NestJS + MySQL + Docker for standalone hosting; add
-      Redis/gateway rate limiting and bcrypt/argon2 PIN hashing.
+- [ ] Port to Laravel (PHP) API + MySQL for standalone hosting
+      (Sanctum auth, queues/scheduler, Reverb or polling, Docker on
+      VPS); bcrypt/argon2 PIN hashing via `Hash::make`.
 - [ ] Real PortPos merchant keys + live hosted checkout (currently a
       clearly labelled sandbox simulation).
 - [ ] Real SMS/email provider for PIN reset codes; remove the demo
@@ -164,7 +237,7 @@ GitHub (do not add README/.gitignore there), unzip this ZIP in
 Downloads, then:
 
 ```bash
-cd ~/Downloads && unzip -o restaurant-qr-ordering-source-v4.zip && cd restaurant-qr-ordering && test -f package.json && test -f .gitignore && git init && git add . && git status --short
+cd ~/Downloads && unzip -o restaurant-qr-ordering-source-v6.zip && cd restaurant-qr-ordering && test -f package.json && test -f .gitignore && git init && git add . && git status --short
 ```
 
 Check `git status`: if `.env`, `app.db` or `node_modules` appears, STOP
