@@ -9,7 +9,7 @@
 // nothing here is required — guest ordering always works.
 import { useEffect, useState } from "react";
 import {
-  supabase, supabaseConfigured, currentProfile, signIn, signUp, signOut,
+  supabase, supabaseConfigured, isDemoMode, currentProfile, signIn, signUp, signOut,
   signInWithGoogle,
   myOrders, type Profile,
 } from "./supabase";
@@ -139,19 +139,18 @@ export function AuthPanel({ dark = false, onOpenManager, onOpenAdmin }: Props) {
               </button>
             </div>
 
-            {!supabaseConfigured && (
+            {isDemoMode() && (
               <div className="mt-4 rounded-2xl bg-[var(--brand-soft)] p-4 text-sm leading-relaxed">
                 <p className="font-bold text-[var(--brand-ink)]">এখন Demo mode চলছে</p>
                 <p className="mt-1">
-                  Real backend (Supabase) এখনো connect করা হয়নি, তাই login
-                  কাজ করবে না। Demo দেখতে Manager PIN <b>1234</b>, Owner/Admin
-                  PIN <b>9999</b> ব্যবহার করুন। Backend চালু করতে README-র
-                  Supabase setup ধাপগুলো অনুসরণ করুন।
+                  Account login ছাড়াই সব page ঘুরে দেখতে পারবেন — Manager/Owner
+                  dashboard-এ demo PIN লাগবে (Fill demo info বসালেই হবে)। এটা demo data;
+                  আসল account-এ ঢুকতে উপরে Exit demo দিয়ে বের হয়ে login করুন।
                 </p>
               </div>
             )}
 
-            {supabaseConfigured && profile && (
+            {supabaseConfigured && !isDemoMode() && profile && (
               <div className="mt-4 space-y-3">
                 <div className="rounded-2xl bg-[var(--brand-soft)] p-4 text-sm">
                   <p className="font-bold text-[var(--brand-ink)]">
@@ -213,7 +212,7 @@ export function AuthPanel({ dark = false, onOpenManager, onOpenAdmin }: Props) {
               </div>
             )}
 
-            {supabaseConfigured && !profile && (
+            {supabaseConfigured && !isDemoMode() && !profile && (
               <>
                 <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--brand-line)] p-1" role="tablist">
                   {(["login", "signup"] as const).map((code) => (

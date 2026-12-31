@@ -13,6 +13,34 @@ export const supabase: SupabaseClient | null = supabaseConfigured
   ? createClient(url as string, anonKey as string)
   : null;
 
+/* Demo visit mode (31 Dec 2026 standing rule): visitors must be able to
+   switch/visit ALL pages/features without any login, even when the real
+   Supabase backend is configured. Entering demo (Demo section, header Demo
+   button, or ?demo=1) flips the data layer to the in-memory demo stub —
+   demo PINs then work and NOTHING touches real restaurant data. Leaving
+   demo (Exit demo) returns to the real backend, where staff pages stay
+   login-gated and customers only get Back/Home + their own data. */
+const DEMO_VISIT_KEY = "eivhai-demo-visit";
+export function isDemoVisit(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") {
+      sessionStorage.setItem(DEMO_VISIT_KEY, "1");
+      return true;
+    }
+    return sessionStorage.getItem(DEMO_VISIT_KEY) === "1";
+  } catch { return false; }
+}
+export function setDemoVisit(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(DEMO_VISIT_KEY, "1");
+    else sessionStorage.removeItem(DEMO_VISIT_KEY);
+  } catch { /* private mode */ }
+}
+/** Demo UI/data active: no backend configured, or visitor entered demo. */
+export function isDemoMode(): boolean {
+  return !supabaseConfigured || isDemoVisit();
+}
+
 export type ProfileRole = "admin" | "manager" | "customer";
 export interface Profile {
   id: string;

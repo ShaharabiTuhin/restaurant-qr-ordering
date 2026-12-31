@@ -21,7 +21,7 @@ import { actionFields } from "@hatch/space-sdk/fields";
 import type { Actions } from "../../server/src/actions";
 import { api, type ApiResponse } from "./api";
 import { AuthPanel } from "./AuthPanel";
-import { supabaseConfigured } from "./supabase";
+import { supabaseConfigured, isDemoMode, setDemoVisit } from "./supabase";
 import {
   discardFailed, flushOutbox, getOfflineStatus, retryFailed,
   subscribeOffline, type OfflineStatus,
@@ -1158,7 +1158,7 @@ export function App() {
   const params = new URLSearchParams(window.location.search);
   const [role, setRole] = useState<Role>(() => {
     const asked = params.get("role");
-    if (asked === "chef" || asked === "manager" || asked === "owner" || asked === "profile") return asked;
+    if (asked === "customer" || asked === "chef" || asked === "manager" || asked === "owner" || asked === "profile") return asked;
     return params.get("restaurant") || params.get("r") || params.get("table") ? "customer" : "home";
   });
   const [pins, setPins] = useState<Record<"manager" | "platform", string>>(
@@ -1198,6 +1198,10 @@ export function App() {
   }, [tenants.length]);
 
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // Demo visit is explicit visitor state, independent of backend config:
+  // entering demo must work WITHOUT login even on the live site.
+  const [demoVisit, setDemoVisitState] = useState<boolean>(() => isDemoMode());
   useEffect(() => {
     applyBrandColor(role === "home" || role === "owner" ? "#0B3D26" : brandColor);
   }, [brandColor, role]);
@@ -1226,14 +1230,44 @@ export function App() {
        chef/manager/admin. Staff screens keep a switcher, and manager/
        admin content still requires the proper email login (PIN gate /
        RLS) — switching to the gate is not access. */
-  const demoMode = !supabaseConfigured;
+  const demoMode = demoVisit;
+  const enterDemo = (next: Role = "customer", id?: number) => {
+    setDemoVisit(true);
+    setDemoVisitState(true);
+    setPins({ manager: "", platform: "" }); // demo PIN gate kept: Fill demo info (1234/9999) then dashboard
+    if (id) { setRestaurantId(id); setTableNo(1); }
+    setRoleMenuOpen(false);
+    setRole(next);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("demo", "1");
+      if (next === "home") url.searchParams.delete("role");
+      else url.searchParams.set("role", next);
+      window.history.replaceState(null, "", url.toString());
+    } catch { /* ignore */ }
+    void queryClient.invalidateQueries();
+    window.scrollTo({ top: 0 });
+  };
+  const exitDemo = () => {
+    setDemoVisit(false);
+    setDemoVisitState(false);
+    setPins({ manager: "", platform: "" });
+    setRoleMenuOpen(false);
+    setRole("home");
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ }
+    void queryClient.invalidateQueries();
+    window.scrollTo({ top: 0 });
+  };
   const staffScreen = role === "chef" || role === "manager" || role === "owner";
   const showRoleSwitcher = demoMode || staffScreen;
   const goHome = () => {
     setRoleMenuOpen(false);
     setRole("home");
     // Drop QR/role params so a reload stays on the landing/restaurant list.
-    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ }
+    try {
+      window.history.replaceState(null, "",
+        demoMode && supabaseConfigured ? `${window.location.pathname}?demo=1` : window.location.pathname);
+    } catch { /* ignore */ }
     window.scrollTo({ top: 0 });
   };
   const switchRole = (next: Role) => {
@@ -1241,8 +1275,9 @@ export function App() {
     setRole(next);
     try {
       const url = new URL(window.location.href);
-      if (next === "home") url.search = "";
+      if (next === "home") url.searchParams.delete("role");
       else url.searchParams.set("role", next);
+      if (demoMode) url.searchParams.set("demo", "1");
       window.history.replaceState(null, "", url.toString());
     } catch { /* ignore */ }
     window.scrollTo({ top: 0 });
@@ -1265,7 +1300,7 @@ export function App() {
     <TableTokenContext.Provider value={tableToken}>
     <div className={`min-h-screen ${dark ? "dark-surface bg-[var(--brand-ink)] text-[#eef3ef]" : "bg-[var(--bg)] text-[var(--text)]"}`}>
       <SafeAreaTopScrim backgroundColor={dark ? "#12241b" : "#f4f6f4"} />
-      <header className={`sticky top-0 z-30 pt-safe ${dark ? "bg-[var(--brand-ink)]" : "bg-[var(--bg)]/95 backdrop-blur"}`}>
+      <header className={`sticky top-0 z-40 shadow-[0_1px_0_var(--brand-line)] pt-safe ${dark ? "bg-[var(--brand-ink)]" : "bg-[var(--bg)]/95 backdrop-blur"}`}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
           {/* On phones the role nav becomes its own full-width row of
               equal 44px targets — no awkward wrapping pill. */}
@@ -1330,6 +1365,12 @@ export function App() {
             </nav>
           )}
           <span className="flex items-center gap-2">
+            {!demoMode && (
+              <button type="button" onClick={() => enterDemo(role === "home" ? "customer" : role)}
+                className={`flex min-h-11 items-center rounded-full border border-dashed px-3.5 text-sm font-bold ${dark ? "border-white/40 text-white" : "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-ink)]"}`}>
+                {t("Demo দেখুন", "Visit demo")}
+              </button>
+            )}
             <AuthPanel
               dark={dark}
               onOpenManager={(id) => {
@@ -1387,6 +1428,12 @@ export function App() {
                   <Icon size={16} aria-hidden /> {label}
                 </button>
               ))}
+              {supabaseConfigured && (
+                <button type="button" onClick={exitDemo}
+                  className={`ml-auto flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-bold ${dark ? "border-white/30 text-white" : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"}`}>
+                  {t("Demo থেকে বের হন", "Exit demo")}
+                </button>
+              )}
             </div>
           </nav>
         )}
@@ -1435,12 +1482,12 @@ export function App() {
             ["chef", ChefHat, t("শেফ", "Chef"),
               demoMode ? t("কিচেন ডিসপ্লে", "Kitchen display") : t("কিচেন ডিসপ্লে (manager login লাগবে)", "Kitchen display (manager login required)")],
             ["manager", LayoutDashboard, t("ম্যানেজার", "Manager"),
-              demoMode ? t("ড্যাশবোর্ড (demo PIN 1234)", "Dashboard (demo PIN 1234)") : t("ড্যাশবোর্ড (manager login লাগবে)", "Dashboard (manager login required)")],
+              demoMode ? t("ড্যাশবোর্ড — demo PIN 1234 (Fill demo info)", "Dashboard — demo PIN 1234 (Fill demo info)") : t("ড্যাশবোর্ড (manager login লাগবে)", "Dashboard (manager login required)")],
             // Real mode: Owner/Admin is only offered from the admin screen
             // itself; everyone else reaches it through Login, not switching.
             ...(demoMode || role === "owner" ? [
               ["owner", ShieldCheck, t("মালিক", "Owner"),
-                demoMode ? t("সব রেস্টুরেন্ট (demo PIN 9999)", "All restaurants (demo PIN 9999)") : t("সব রেস্টুরেন্ট (admin login)", "All restaurants (admin login)")],
+                demoMode ? t("সব রেস্টুরেন্ট — demo PIN 9999 (Fill demo info)", "All restaurants — demo PIN 9999 (Fill demo info)") : t("সব রেস্টুরেন্ট (admin login)", "All restaurants (admin login)")],
             ] as const : []),
           ] as const).map(([r, Icon, label, hint]) => (
             <MoreItem key={r} icon={<Icon size={21} aria-hidden />} label={label} hint={hint}
@@ -1454,6 +1501,7 @@ export function App() {
         <Landing
           tenants={tenants}
           onOpenTenant={(id, next) => selectTenant(id, next)}
+          onEnterDemo={(next) => enterDemo(next, tenants[0]?.id ?? 1)}
           onSignupComplete={(id, managerPin) => {
             setRestaurantId(id);
             setTableNo(1);
@@ -1492,7 +1540,7 @@ export function App() {
         <ChefView restaurantId={restaurantId} onBrand={onBrand} />
       )}
       {role === "manager" && (
-        pins.manager
+        (pins.manager)
           ? (
             <ManagerView
               restaurantId={restaurantId}
@@ -1514,7 +1562,7 @@ export function App() {
           )
       )}
       {role === "owner" && (
-        pins.platform
+        (pins.platform)
           ? (
             <PlatformView
               pin={pins.platform}
@@ -1739,7 +1787,7 @@ function PinGate({
           placeholder="••••"
         />
         {error && <p role="alert" className="error-shake text-sm font-medium text-[var(--brand-ink)]">{error}</p>}
-        {!supabaseConfigured && (<button
+        {isDemoMode() && (<button
           type="button"
           onClick={() => { setPin(role === "platform" ? "9999" : "1234"); setError(""); }}
           className="w-full rounded-lg border border-dashed border-[var(--brand)] bg-[var(--brand-soft)] py-2.5 text-sm font-bold text-[var(--brand-ink)]"
@@ -1754,7 +1802,7 @@ function PinGate({
         >
           {verify.isPending ? "Checking…" : "Open view"}
         </button>
-        {supabaseConfigured && (
+        {supabaseConfigured && !isDemoMode() && (
           <p className="text-xs text-[var(--dim)]">
             {t("Real backend চালু আছে — demo PIN কাজ করবে না, উপরে Login থেকে manager/admin email দিয়ে sign in করুন।",
                "Real backend is live — demo PIN will not work; sign in with manager/admin email from Login above.")}
@@ -1766,7 +1814,7 @@ function PinGate({
           {resetNotice}
         </p>
       )}
-      {!forgot && !supabaseConfigured && (
+      {!forgot && isDemoMode() && (
         <button type="button" onClick={() => { setForgot(true); setError(""); }}
           className="mt-4 min-h-11 font-semibold text-[var(--brand)] underline">
           Forgot password / PIN ভুলে গেছেন?
@@ -6109,7 +6157,7 @@ function ManagerView({
         </div>
       </div>
       {notice && <p role="status" className="mb-4 rounded-lg bg-[var(--brand-soft)] px-4 py-3 text-sm font-medium text-[var(--brand-ink)]">{notice}</p>}
-      {data.pinIsDefault && (
+      {data.pinIsDefault && !isDemoMode() && (
         <p role="alert" className="mb-4 rounded-lg border-2 border-[#b91c1c] bg-white px-4 py-3 font-semibold text-[#b91c1c]">
           {t("সতর্কতা: demo PIN (1234) এখনো চালু আছে — Settings থেকে এখনই নিজের শক্ত manager PIN বসান।",
              "Warning: the demo PIN (1234) is still active — set your own strong manager PIN in Settings now.")}
@@ -9648,10 +9696,11 @@ function HardwareAdminPanel({ pin, onNotice }: { pin: string; onNotice: (s: stri
 /* ---------------- Landing / pricing / onboarding (Bangla sales page) ---------------- */
 
 function Landing({
-  tenants, onOpenTenant, onSignupComplete,
+  tenants, onOpenTenant, onEnterDemo, onSignupComplete,
 }: {
   tenants: PublicTenant[];
   onOpenTenant: (id: number, role: Role) => void;
+  onEnterDemo: (role: Role) => void;
   onSignupComplete: (id: number, managerPin: string) => void;
 }) {
   const { lang, t } = useLang();
@@ -9703,11 +9752,8 @@ function Landing({
           {t("Demo — সব feature ঘুরে দেখুন", "Demo — visit all features")}
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-center text-sm leading-relaxed text-[var(--dim)]">
-          {supabaseConfigured
-            ? t("Login ছাড়াই প্রতিটা screen খুলে দেখুন। Customer guest হিসেবে আসল order করতে পারবেন; Manager/Admin screen-এ ঢুকতে উপরে Login লাগবে (নিচের PIN শুধু demo mode-এর জন্য)।",
-                "Open every screen without logging in. Customers can place real guest orders; Manager/Admin screens need the Login above (PINs below are demo-mode only).")
-            : t("Login ছাড়াই সব screen try করুন — এটা demo data, reload দিলে reset হয়ে যাবে। Manager PIN 1234, Owner/Admin PIN 9999।",
-                "Try every screen without logging in — demo data, resets on reload. Manager PIN 1234, Owner/Admin PIN 9999.")}
+          {t("Account login ছাড়াই সব screen ঘুরে দেখুন — Manager/Owner-এ demo PIN লাগবে (Fill demo info বসালেই হবে)। এটা demo data, আসল restaurant data-তে হাত পড়বে না।",
+             "Visit every screen without an account login — Manager/Owner ask for the demo PIN (use Fill demo info). Demo data only; real restaurant data is untouched.")}
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {([
@@ -9721,21 +9767,21 @@ function Landing({
              t("Order-এর পর waiting screen-এ Ludo, দাবা, বই", "Ludo, chess and books on the waiting screen after ordering"), ""],
             ["chef", ChefHat, t("Chef / Kitchen", "Chef / Kitchen"),
              t("Live order queue, ready tap, +5/+10 মিনিট", "Live order queue, ready tap, +5/+10 minutes"),
-             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : ""],
+             ""],
             ["manager", LayoutDashboard, t("Manager dashboard", "Manager dashboard"),
              t("Restaurant owner-এর screen — order, মেনু, বিলিং", "Restaurant owner's screen — orders, menu, billing"),
-             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : "PIN: 1234"],
+             t("Demo PIN 1234", "Demo PIN 1234")],
             ["manager", Receipt, t("Reports ও হিসাব", "Reports & accounts"),
              t("Manager dashboard-এর ভেতরে sales report, খরচ, Z-report", "Sales reports, expenses and Z-report inside the manager dashboard"),
-             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : "PIN: 1234"],
+             t("Demo PIN 1234", "Demo PIN 1234")],
             ["owner", ShieldCheck, t("Admin / Owner", "Admin / Owner"),
              t("Ei Bhai platform owner — সব restaurant ও subscription", "Ei Bhai platform owner — all restaurants & subscriptions"),
-             supabaseConfigured ? t("Admin login লাগবে", "Admin login required") : "PIN: 9999"],
+             t("Demo PIN 9999", "Demo PIN 9999")],
           ] as const).map(([role, Icon, title, body, badge]) => (
             <button
               key={title}
               type="button"
-              onClick={() => onOpenTenant(tenants[0]?.id ?? 1, role)}
+              onClick={() => onEnterDemo(role)}
               className="rounded-2xl border border-[var(--brand-line)] bg-white p-4 text-left shadow-[var(--shadow-card)] transition hover:border-[var(--brand)]"
             >
               <span className="flex items-center justify-between gap-2">
@@ -9757,9 +9803,7 @@ function Landing({
         <p className="mt-4 text-center text-xs text-[var(--dim)]">
           {t("Demo restaurant: ", "Demo restaurant: ")}
           {tenants[0]?.name ?? "Café Agrabad"}
-          {supabaseConfigured
-            ? t(" · আসল backend চালু আছে — guest order সত্যিই সেভ হবে।", " · Real backend is live — guest orders really save.")
-            : t(" · Demo mode — কিছুই সেভ হয় না।", " · Demo mode — nothing is saved.")}
+          {t(" · Demo visit — কিছুই আসল data-তে সেভ হয় না।", " · Demo visit — nothing saves to real data.")}
         </p>
       </section>
 

@@ -42,7 +42,10 @@
   --space-accent: var(--accent);
 }
 
-html, body { overflow-x: hidden; }
+/* overflow-x: clip (not hidden) — hidden on html/body creates a scroll
+   container that breaks position:sticky, making the always-on header
+   scroll away on subpages. clip prevents horizontal scroll without it. */
+html, body { overflow-x: clip; }
 img { max-width: 100%; }
 body {
   font-family: "Public Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;

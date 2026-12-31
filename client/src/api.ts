@@ -17,7 +17,7 @@ import {
   type QueuedAction,
 } from "./offline";
 
-import { supabaseConfigured } from "./supabase";
+import { supabaseConfigured, isDemoVisit } from "./supabase";
 import { backendDispatch, BACKEND_ACTIONS, DEMO_FALLBACK_ACTIONS } from "./backend";
 
 const raw = createActionClient<typeof Actions>();
@@ -36,10 +36,12 @@ async function sendQueued(item: QueuedAction) {
 initOffline(sendQueued);
 
 async function callAction(action: string, args: Record<string, unknown>): Promise<unknown> {
-  // Real backend mode (Supabase env set): core actions hit Postgres/RLS.
+  // Real backend mode (Supabase env set AND not in a demo visit): core
+  // actions hit Postgres/RLS. A demo visit always uses demo data, even
+  // on the live site, so visitors can switch every page without login.
   // Demo fallback actions keep answering from in-memory demo data; the
   // offline queue is bypassed so nothing is silently replayed into demo.
-  if (supabaseConfigured) {
+  if (supabaseConfigured && !isDemoVisit()) {
     if (BACKEND_ACTIONS.has(action)) return backendDispatch(action, args);
     if (DEMO_FALLBACK_ACTIONS.has(action)) return rawAny[action]?.(args);
     if (action === "syncOfflineAction") {

@@ -22,6 +22,51 @@ Developed by **Gazi Shaharabi Anwar Tuhin** — https://www.stuhin.tech/ ·
 shaharabituhin@gmail.com · Chattogram, Bangladesh.
 
 
+## PLAN — Demo vs Real mode, header/footer (permanent, all future projects)
+
+This plan stays in the README permanently and applies to Ei Bhai and to
+Tuhin's future projects:
+
+- **Demo mode:** visitors switch/visit **all pages/features without an
+  account login** — demo section on the landing page, a visible page
+  switcher (Home / Customer / Info-Booking / Chef / Manager / Owner),
+  and Back/Home on every screen. **Demo PIN is kept:** Manager/Owner
+  demo still shows the PIN gate — "Fill demo info" inserts the demo
+  PIN (Manager 1234 / Owner 9999), then the dashboard opens. Demo always runs on demo data and never touches real
+  restaurant data, even when the real backend is configured
+  (enter via the Demo section, the header "Visit demo" button, or
+  `?demo=1`; leave via "Exit demo").
+- **Real mode:** role pages stay **login-gated** (Admin = Tuhin,
+  Manager = restaurant owner, each only their own scope via RLS).
+  A real customer gets only **Back/Home + their own data** (guest
+  ordering, or login to save their own order history) — never a
+  switcher into chef/manager/admin pages.
+- **Header always visible on ALL subpages** (customer, chef, manager,
+  admin, profile, parcel, booking, games) and in every mode — sticky
+  at the top with logo, Back/Home, demo page switcher, Login, and
+  language toggle, so switching is always possible. (For now/demo;
+  production hosting later may differ.) Note: `overflow-x: clip`, not
+  `hidden`, on html/body — `hidden` breaks `position: sticky` and the
+  header scrolls away.
+- **Footer on every screen** with developer info (name, AI Engineer,
+  Portfolio/GitHub/LinkedIn, no phone), placed after the content so
+  chef/POS workflow is never blocked.
+
+## Demo without login fix — changelog 31 Dec 2026 (latest)
+
+- **Root cause:** demo mode was tied to "no Supabase env", so on the
+  live site (backend configured) the switcher disappeared for
+  customers and Manager/Owner demanded login/PIN.
+- **Fix:** explicit demo-visit state (`?demo=1`, Demo section cards,
+  header "Visit demo" button) flips the data layer to in-memory demo
+  data even on the live site. Switcher + Back/Home work guest on every
+  screen including customer; Manager/Owner keep the demo PIN gate
+  (Fill demo info 1234/9999, corrected 31 Dec — PIN is NOT removed).
+  Header stays sticky on all subpages (`overflow-x: clip` fix).
+  "Exit demo" returns to the real backend with role pages
+  login-gated again. Real customer navigation is unchanged
+  (Back/Home + own orders only).
+
 ## Customer navigation + developer-line fix — changelog 31 Dec 2026 (latest)
 
 - **Back/Home everywhere:** every non-home screen (customer, profile,
