@@ -11,5 +11,11 @@ export default defineConfig({
     { find: "@hatch/space-sdk/client", replacement: new URL("./stubs/space-sdk/client.js", import.meta.url).pathname },
     { find: "@hatch/space-sdk/fields", replacement: new URL("./stubs/space-sdk/fields.js", import.meta.url).pathname },
   ] },
-  build: { outDir: "../dist", emptyOutDir: true },
+  build: { outDir: "../dist", emptyOutDir: true,
+    rollupOptions: { output: { manualChunks: {
+      react: ["react", "react-dom"],
+      query: ["@tanstack/react-query"],
+      supabase: ["@supabase/supabase-js"],
+      icons: ["lucide-react"],
+    } } } },
 });

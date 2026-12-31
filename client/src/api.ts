@@ -17,6 +17,9 @@ import {
   type QueuedAction,
 } from "./offline";
 
+import { supabaseConfigured } from "./supabase";
+import { backendDispatch, BACKEND_ACTIONS, DEMO_FALLBACK_ACTIONS } from "./backend";
+
 const raw = createActionClient<typeof Actions>();
 
 type AnyFn = (args: Record<string, unknown>) => Promise<unknown>;
@@ -33,6 +36,23 @@ async function sendQueued(item: QueuedAction) {
 initOffline(sendQueued);
 
 async function callAction(action: string, args: Record<string, unknown>): Promise<unknown> {
+  // Real backend mode (Supabase env set): core actions hit Postgres/RLS.
+  // Demo fallback actions keep answering from in-memory demo data; the
+  // offline queue is bypassed so nothing is silently replayed into demo.
+  if (supabaseConfigured) {
+    if (BACKEND_ACTIONS.has(action)) return backendDispatch(action, args);
+    if (DEMO_FALLBACK_ACTIONS.has(action)) return rawAny[action]?.(args);
+    if (action === "syncOfflineAction") {
+      const inner = JSON.parse(String(args.argsJson ?? "{}")) as Record<string, unknown>;
+      const innerAction = String(args.action ?? "");
+      if (BACKEND_ACTIONS.has(innerAction)) {
+        const result = await backendDispatch(innerAction, inner);
+        return { ok: true, resultJson: JSON.stringify(result) };
+      }
+      return rawAny[action]?.(args);
+    }
+    throw new Error(`"${action}" is not migrated to the Supabase backend yet.`);
+  }
   if (READ_ACTIONS.has(action)) {
     try {
       const data = await rawAny[action]?.(args);

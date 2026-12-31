@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ChangeEvent, type ReactNode, useRef } from "react";
+import { createContext, useContext, useDeferredValue, useEffect, useMemo, useState, type ChangeEvent, type ReactNode, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim, fileToBase64 } from "@hatch/space-sdk/client";
 import * as qrCodeModule from "react-qr-code";
@@ -20,6 +20,8 @@ import {
 import { actionFields } from "@hatch/space-sdk/fields";
 import type { Actions } from "../../server/src/actions";
 import { api, type ApiResponse } from "./api";
+import { AuthPanel } from "./AuthPanel";
+import { supabaseConfigured } from "./supabase";
 import {
   discardFailed, flushOutbox, getOfflineStatus, retryFailed,
   subscribeOffline, type OfflineStatus,
@@ -606,6 +608,10 @@ type MenuCategory = string;
 // Shrink a manager-picked food photo before upload so customer menus stay
 // fast on slow mobile internet. Falls back to the original file bytes.
 async function foodPhotoBase64(file: File): Promise<{ dataBase64: string; mimeType: string }> {
+  if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+    throw new Error("শুধু ছবি (PNG/JPG/WebP/GIF) upload করা যাবে।");
+  }
+  if (file.size > 5 * 1024 * 1024) throw new Error("ছবি ৫ MB-এর বেশি হতে পারবে না।");
   try {
     const url = URL.createObjectURL(file);
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -1220,6 +1226,18 @@ export function App() {
             </nav>
           )}
           <span className="flex items-center gap-2">
+            <AuthPanel
+              dark={dark}
+              onOpenManager={(id) => {
+                setRestaurantId(id);
+                setPins((p) => ({ ...p, manager: "supabase" }));
+                setRole("manager");
+              }}
+              onOpenAdmin={() => {
+                setPins((p) => ({ ...p, platform: "supabase" }));
+                setRole("owner");
+              }}
+            />
             <LangToggle dark={dark} />
             {role !== "home" && role !== "customer" && (
               <button
@@ -1569,7 +1587,15 @@ function PinGate({
           className="w-full rounded-lg border border-[var(--brand-line)] bg-white px-4 py-3 text-center text-xl tracking-[0.4em]"
           placeholder="••••"
         />
-        {error && <p role="alert" className="text-sm font-medium text-[var(--brand-ink)]">{error}</p>}
+        {error && <p role="alert" className="error-shake text-sm font-medium text-[var(--brand-ink)]">{error}</p>}
+        {!supabaseConfigured && (<button
+          type="button"
+          onClick={() => { setPin(role === "platform" ? "9999" : "1234"); setError(""); }}
+          className="w-full rounded-lg border border-dashed border-[var(--brand)] bg-[var(--brand-soft)] py-2.5 text-sm font-bold text-[var(--brand-ink)]"
+        >
+          {t("Fill demo info — demo PIN বসান", "Fill demo info — insert demo PIN")}
+          {" "}({role === "platform" ? "9999" : "1234"})
+        </button>)}
         <button
           type="submit"
           disabled={verify.isPending || !pin.trim()}
@@ -1577,13 +1603,19 @@ function PinGate({
         >
           {verify.isPending ? "Checking…" : "Open view"}
         </button>
+        {supabaseConfigured && (
+          <p className="text-xs text-[var(--dim)]">
+            {t("Real backend চালু আছে — demo PIN কাজ করবে না, উপরে Login থেকে manager/admin email দিয়ে sign in করুন।",
+               "Real backend is live — demo PIN will not work; sign in with manager/admin email from Login above.")}
+          </p>
+        )}
       </form>
       {resetNotice && !forgot && (
         <p role="status" className="mt-4 rounded-lg bg-[var(--brand-soft)] px-4 py-3 text-sm font-medium text-[var(--brand-ink)]">
           {resetNotice}
         </p>
       )}
-      {!forgot && (
+      {!forgot && !supabaseConfigured && (
         <button type="button" onClick={() => { setForgot(true); setError(""); }}
           className="mt-4 min-h-11 font-semibold text-[var(--brand)] underline">
           Forgot password / PIN ভুলে গেছেন?
@@ -1670,6 +1702,7 @@ function CustomerView({
   const tableToken = useTableToken();
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [moreOpen, setMoreOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [waitOpen, setWaitOpen] = useState<"games" | "reading" | null>(null);
@@ -1817,7 +1850,7 @@ function CustomerView({
   const activeCategory = category === "All" || chipCategories.includes(category) ? category : "All";
   const menu = data.menu.filter((m) => (activeCategory === "All" || m.category === activeCategory)
     && (!avoidAllergy || !m.allergyTags.toLowerCase().includes(avoidAllergy))
-    && (!search.trim() || `${m.name} ${m.description} ${m.category}`.toLowerCase().includes(search.trim().toLowerCase())));
+    && (!deferredSearch.trim() || `${m.name} ${m.description} ${m.category}`.toLowerCase().includes(deferredSearch.trim().toLowerCase())));
 
   const myOrders = data.orders.filter((o) => o.status !== "cancelled");
   const unpaid = myOrders.filter((o) => !o.paid);
@@ -1988,7 +2021,7 @@ function CustomerView({
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-4 rounded-lg bg-[var(--brand-soft)] px-4 py-3 text-sm font-medium text-[var(--brand-ink)]">
+        <p role="status" className="toast-in mt-4 rounded-lg bg-[var(--brand-soft)] px-4 py-3 text-sm font-medium text-[var(--brand-ink)]">
           {notice}
         </p>
       )}
@@ -5323,7 +5356,21 @@ function ChefView({
   const advance = useMutation({
     mutationFn: (args: { orderId: number; status: "cooking" | "ready" | "served" }) =>
       api.updateOrderStatus({ restaurantId, orderId: args.orderId, status: args.status }),
-    onError: (e) => setNotice(e instanceof Error ? e.message : t("অর্ডার আপডেট করা যায়নি — আবার চাপ দিন।", "Could not update the order — tap again.")),
+    // Optimistic: card moves to the next column instantly; rolled back on error.
+    onMutate: async (args) => {
+      await queryClient.cancelQueries();
+      const prev = queryClient.getQueriesData({ queryKey: ["kitchen", restaurantId] });
+      queryClient.setQueriesData({ queryKey: ["kitchen", restaurantId] }, (old: unknown) => {
+        const o = old as { orders?: Array<{ id: number; status: string }> } | undefined;
+        if (!o?.orders) return old;
+        return { ...o, orders: o.orders.map((x) => x.id === args.orderId ? { ...x, status: args.status } : x) };
+      });
+      return { prev };
+    },
+    onError: (e, _args, ctx) => {
+      ctx?.prev?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      setNotice(e instanceof Error ? e.message : t("অর্ডার আপডেট করা যায়নি — আবার চাপ দিন।", "Could not update the order — tap again."));
+    },
     onSettled: () => queryClient.invalidateQueries(),
   });
   const addTime = useMutation({
@@ -9482,7 +9529,71 @@ function Landing({
         </p>
       </section>
 
-      <section aria-label="Features" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label="Demo — visit all features" className="mt-4 rounded-3xl border border-[var(--brand)] bg-[var(--brand-soft)] p-5 sm:p-7">
+        <h2 className="font-serif-display text-center text-3xl font-bold text-[var(--brand-ink)]">
+          {t("Demo — সব feature ঘুরে দেখুন", "Demo — visit all features")}
+        </h2>
+        <p className="mx-auto mt-2 max-w-2xl text-center text-sm leading-relaxed text-[var(--dim)]">
+          {supabaseConfigured
+            ? t("Login ছাড়াই প্রতিটা screen খুলে দেখুন। Customer guest হিসেবে আসল order করতে পারবেন; Manager/Admin screen-এ ঢুকতে উপরে Login লাগবে (নিচের PIN শুধু demo mode-এর জন্য)।",
+                "Open every screen without logging in. Customers can place real guest orders; Manager/Admin screens need the Login above (PINs below are demo-mode only).")
+            : t("Login ছাড়াই সব screen try করুন — এটা demo data, reload দিলে reset হয়ে যাবে। Manager PIN 1234, Owner/Admin PIN 9999।",
+                "Try every screen without logging in — demo data, resets on reload. Manager PIN 1234, Owner/Admin PIN 9999.")}
+        </p>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            ["customer", User, t("Customer QR মেনু", "Customer QR menu"),
+             t("Guest order, waiter call, বিল — login ছাড়া", "Guest ordering, waiter call, bill — no login"), ""],
+            ["customer", UtensilsCrossed, t("Parcel অর্ডার", "Parcel order"),
+             t("Customer screen-এ Parcel mode বেছে নিন", "Pick Parcel mode on the customer screen"), ""],
+            ["profile", CalendarCheck, t("Booking ও তথ্য", "Booking & profile"),
+             t("খোলার সময়, pre-booking, restaurant তথ্য", "Opening hours, pre-booking, restaurant info"), ""],
+            ["customer", Gamepad2, t("Games ও বই", "Games & books"),
+             t("Order-এর পর waiting screen-এ Ludo, দাবা, বই", "Ludo, chess and books on the waiting screen after ordering"), ""],
+            ["chef", ChefHat, t("Chef / Kitchen", "Chef / Kitchen"),
+             t("Live order queue, ready tap, +5/+10 মিনিট", "Live order queue, ready tap, +5/+10 minutes"), ""],
+            ["manager", LayoutDashboard, t("Manager dashboard", "Manager dashboard"),
+             t("Restaurant owner-এর screen — order, মেনু, বিলিং", "Restaurant owner's screen — orders, menu, billing"),
+             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : "PIN: 1234"],
+            ["manager", Receipt, t("Reports ও হিসাব", "Reports & accounts"),
+             t("Manager dashboard-এর ভেতরে sales report, খরচ, Z-report", "Sales reports, expenses and Z-report inside the manager dashboard"),
+             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : "PIN: 1234"],
+            ["owner", ShieldCheck, t("Admin / Owner", "Admin / Owner"),
+             t("Ei Bhai platform owner — সব restaurant ও subscription", "Ei Bhai platform owner — all restaurants & subscriptions"),
+             supabaseConfigured ? t("Admin login লাগবে", "Admin login required") : "PIN: 9999"],
+          ] as const).map(([role, Icon, title, body, badge]) => (
+            <button
+              key={title}
+              type="button"
+              onClick={() => onOpenTenant(tenants[0]?.id ?? 1, role)}
+              className="rounded-2xl border border-[var(--brand-line)] bg-white p-4 text-left shadow-[var(--shadow-card)] transition hover:border-[var(--brand)]"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <Icon size={22} aria-hidden className="text-[var(--brand)]" />
+                {badge && (
+                  <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-bold text-[var(--brand-ink)]">
+                    {badge}
+                  </span>
+                )}
+              </span>
+              <span className="font-serif-display mt-2 block text-base font-bold text-[var(--brand-ink)]">{title}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-[var(--dim)]">{body}</span>
+              <span className="mt-2 block text-sm font-bold text-[var(--brand)]">
+                {t("খুলুন →", "Open →")}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-xs text-[var(--dim)]">
+          {t("Demo restaurant: ", "Demo restaurant: ")}
+          {tenants[0]?.name ?? "Café Agrabad"}
+          {supabaseConfigured
+            ? t(" · আসল backend চালু আছে — guest order সত্যিই সেভ হবে।", " · Real backend is live — guest orders really save.")
+            : t(" · Demo mode — কিছুই সেভ হয় না।", " · Demo mode — nothing is saved.")}
+        </p>
+      </section>
+
+      <section aria-label="Features" className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {features.map(([title, body]) => (
           <article key={title} className="rounded-xl border border-[var(--brand-line)] bg-white p-5">
             <h2 className="font-serif-display text-lg font-bold text-[var(--brand-ink)]">{title}</h2>

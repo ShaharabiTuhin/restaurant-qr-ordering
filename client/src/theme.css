@@ -129,3 +129,18 @@ button:not(:disabled):active { filter: brightness(0.97); }
   .kds-flash { animation: none; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.9); }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- Standing micro-interactions (Tuhin) + glass, deep-green shades ---- */
+button:not(:disabled):active { transform: scale(0.98); }
+button { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease, box-shadow 140ms ease, transform 120ms ease; }
+.glass { background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--brand) 16%, white); }
+@supports not (backdrop-filter: blur(1px)) { .glass { background: var(--surface); } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.modal-pop { animation: modal-pop 220ms cubic-bezier(0.2, 0.9, 0.25, 1.2); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 200ms ease-out; }
+@keyframes error-shake { 10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(2px)} 30%,50%,70%{transform:translateX(-4px)} 40%,60%{transform:translateX(4px)} }
+.error-shake { animation: error-shake 420ms ease; }
+@keyframes success-pop { 0%{transform:scale(0.6);opacity:0} 60%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1} }
+.success-pop { animation: success-pop 320ms ease-out; }
+.tab-glide { transition: background-color 180ms ease, color 180ms ease, transform 180ms ease; }

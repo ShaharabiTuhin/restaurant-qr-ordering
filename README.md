@@ -22,6 +22,116 @@ Developed by **Gazi Shaharabi Anwar Tuhin** — https://www.stuhin.tech/ ·
 shaharabituhin@gmail.com · Chattogram, Bangladesh.
 
 
+## Standing-lessons polish — changelog 31 Dec 2026 (later)
+
+Micro-interactions: button press scale, glass auth modal with pop-in,
+login tab glide, error shake, toast-in notices, optimistic kitchen
+order-status (instant column move, rollback on error), deferred menu
+search, existing skeleton/empty states kept. Security: demo PIN fill
+and Forgot-PIN are hidden in real backend mode (PIN never grants real
+manager/admin access; email login + RLS does), menu photo upload now
+rejects non-image files and files over 5 MB before upload, no
+`dangerouslySetInnerHTML` anywhere (names/menu/feedback render as
+escaped React text), no tokens stored beyond the Supabase session.
+Design stays one deep-green colour family with glass surfaces;
+developer info in the landing footer.
+
+## Real backend (Supabase) — changelog 31 Dec 2026
+
+Ei Bhai now has a real backend: **Supabase Auth + Postgres + Row Level
+Security**, frontend stays on Vercel. Roles, exactly as defined by the
+owner:
+
+- **Admin** = Tuhin himself, the Ei Bhai platform owner — sees all
+  restaurants and subscriptions.
+- **Manager** = Tuhin's customer, the restaurant owner — manages only
+  their own restaurant (menu, orders, kitchen, waiter calls).
+- **Customer** = the manager's customer — orders as **guest** with no
+  login, or logs in to save their own order history.
+
+What is real when Supabase is connected: restaurant/menu listing, guest
+and customer order placement (prices checked server-side in the
+`place_order` RPC — client-sent prices are ignored), waiter calls,
+kitchen order status, manager dashboard orders/menu, admin restaurant
+list, customer saved order history. RLS guarantees guests and customers
+can never read anyone else's orders, and a manager can never touch
+another restaurant. New sign-ups are always Customers; Manager/Admin
+roles are only set by the Admin in SQL, never by the app. Only
+`@gmail.com` addresses may sign up / sign in (same rule as the chatbot).
+
+**Demo fallback:** if the two env vars below are missing, the site keeps
+running exactly as before on in-memory demo data (Manager PIN `1234`,
+Owner/Admin PIN `9999`, resets on reload) — it never breaks. In real
+mode the PINs no longer unlock anything; email login does. The kitchen
+(chef) screen needs one manager/admin login on the kitchen device,
+because RLS does not expose orders to guests.
+
+Not yet migrated (still demo data / clear "not migrated" error in real
+mode): billing & PortPos payment, expenses, stock, staff, offers,
+bookings, games/rewards, hardware orders, subscription payments,
+broadcasts, logo upload. Cash ordering works end to end.
+
+### Owner setup steps (one time, ~10 minutes)
+
+1. supabase.com → **New project**, name `eivhai`, set a strong database
+   password (save it in your password manager — never share it).
+2. **SQL Editor → New query** → paste the whole `supabase_schema.sql`
+   from this repo → **Run**. (Safe to re-run.)
+3. **Authentication → Sign In / Providers → Email**: keep Email enabled.
+   For smooth customer sign-up, turn **Confirm email OFF** (free-tier
+   email rate limits otherwise block sign-ups).
+3b. **Continue with Google** (same for Admin/Manager/Customer):
+   - Supabase **Authentication → Sign In / Providers → Google** → enable.
+     Supabase shows a **Callback URL** like
+     `https://<project-ref>.supabase.co/auth/v1/callback` — copy it.
+   - Google Cloud Console → APIs & Services → Credentials → Create
+     **OAuth client ID** (Web application). Under **Authorized redirect
+     URIs** paste that Supabase callback URL. Copy the Client ID and
+     Client secret into the Supabase Google provider form and Save.
+     (Never paste the Google client secret into the repo or Vercel.)
+   - Supabase **Authentication → URL Configuration**: Site URL = your
+     Vercel site URL; add the same URL under Redirect URLs.
+   - New Google users become Customers automatically; promote
+     Manager/Admin with the SQL in steps 7–8, same as email sign-ups.
+4. **Project Settings → API Keys**: copy the **Project URL** and the
+   **publishable (anon) key**. Never copy the secret/service-role key
+   into the frontend or Vercel.
+5. Vercel → this project → **Settings → Environment Variables** → add
+   for Production:
+   - `VITE_SUPABASE_URL` = the Project URL
+   - `VITE_SUPABASE_ANON_KEY` = the publishable (anon) key
+6. Vercel → **Deployments → Redeploy** (env vars only apply to new
+   deployments). Open the site: the Login panel should no longer say
+   "Demo mode", and Café Agrabad with its menu should load from the
+   database.
+7. Create your **Admin** account: on the site, Login → নতুন account
+   with your Gmail. Then in Supabase **SQL Editor** run (your email):
+   ```sql
+   update public.profiles set role = 'admin'
+   where email = 'shaharabituhin@gmail.com';
+   ```
+   Log out and back in — you will see "Admin dashboard খুলুন".
+8. Onboard a **Manager** (restaurant owner): they sign up on the site
+   with their Gmail, you add their restaurant (Admin dashboard / SQL),
+   then link them:
+   ```sql
+   update public.profiles
+      set role = 'manager', restaurant_id = 1  -- their restaurant id
+    where email = 'manager@gmail.com';
+   ```
+9. Customers need nothing: guest ordering works immediately; those who
+   sign up get saved order history automatically.
+10. Optional demo manager account for the login form's **Fill demo
+    info** button: sign up on the site as `demo.manager@gmail.com` /
+    `demo1234`, then run the step-8 SQL for that email with
+    `restaurant_id = 1`. Visitors can then one-click fill and log in as
+    the demo restaurant's manager. (Demo-mode PINs — Manager `1234`,
+    Admin `9999` — are also shown on the landing Demo section and the
+    PIN screens' Fill demo info buttons.)
+
+Free-tier note: Supabase free projects pause after long inactivity —
+unpause in the dashboard if login suddenly fails.
+
 ## Public demo (Vercel) — changelog 31 Dec 2026
 
 The repo now deploys as a **client-only public demo** on Vercel
