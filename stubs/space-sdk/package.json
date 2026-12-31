@@ -1,0 +1,1 @@
+{"exports":{"./client":{"default":"./client.js","types":"./client.d.ts"},"./fields":{"default":"./fields.js","types":"./fields.d.ts"}},"name":"@hatch/space-sdk","private":true,"type":"module","version":"0.0.0-demo"}

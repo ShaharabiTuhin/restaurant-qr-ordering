@@ -17,7 +17,7 @@ import {
   Lightbulb, Plus, Printer, QrCode, Receipt, RotateCcw, Search, ShieldCheck, Star, Table2, Trash2,
   User, UtensilsCrossed, Volume2, X,
 } from "lucide-react";
-import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
+import { actionFields } from "@hatch/space-sdk/fields";
 import type { Actions } from "../../server/src/actions";
 import { api, type ApiResponse } from "./api";
 import {
@@ -9746,6 +9746,12 @@ function Landing({
         </div>
         <p className="mt-6 text-center">
           © {new Date().getFullYear()} এই ভাই · eivhai.com · {t("বাংলাদেশের রেস্টুরেন্ট ও ক্যাফের জন্য QR ordering", "QR ordering for restaurants and cafes in Bangladesh")}
+          <span className="mt-2 block">
+            Developed by <strong>Gazi Shaharabi Anwar Tuhin</strong>, AI Engineer ·{" "}
+            <a className="underline" href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a> ·{" "}
+            <a className="underline" href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a> ·{" "}
+            <a className="underline" href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
+          </span>
         </p>
       </footer>
     </main>

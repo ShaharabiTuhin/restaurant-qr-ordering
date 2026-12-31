@@ -22,6 +22,19 @@ Developed by **Gazi Shaharabi Anwar Tuhin** — https://www.stuhin.tech/ ·
 shaharabituhin@gmail.com · Chattogram, Bangladesh.
 
 
+## Public demo (Vercel) — changelog 31 Dec 2026
+
+The repo now deploys as a **client-only public demo** on Vercel
+(`vercel.json` + Vite build of `client/`). There is no backend in the
+demo: `stubs/space-sdk/client.js` answers every action in the browser
+from seeded in-memory demo data (Café Agrabad / Dhaba House / Rooftop 71,
+demo menu, orders), so landing, customer menu, kitchen and manager
+screens all work for trying the product. Demo PINs: manager `1234`,
+platform owner `9999`. Demo data resets on page reload; nothing is
+saved or sent anywhere. Production remains Laravel + MySQL (see below).
+Local `file:` dependencies were replaced with public npm versions
+(`lucide-react`, `react-qr-code`) so `bun install` works on Vercel.
+
 ## Offline-first (all roles) + optional hardware bundle
 
 **No internet? Keep working.** Customer, chef, manager/billing, print
