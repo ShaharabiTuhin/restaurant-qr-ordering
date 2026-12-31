@@ -420,3 +420,114 @@ where not exists (select 1 from public.menu_items m
 -- Keep identity sequences ahead of seeded ids.
 select setval(pg_get_serial_sequence('public.restaurants', 'id'),
               greatest((select coalesce(max(id), 1) from public.restaurants), 1));
+
+-- ------------------------------------------- menu food-image storage
+-- Bucket `menu-images`: public read (customer menus), write only by the
+-- manager of the restaurant whose id is the first folder segment
+-- (path: <restaurant_id>/<menu_item_id>-<timestamp>.jpg), or admin.
+-- image_url column already exists on menu_items; guard for older DBs:
+alter table public.menu_items add column if not exists image_url text not null default '';
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('menu-images', 'menu-images', true, 5242880,
+        array['image/png','image/jpeg','image/webp','image/gif'])
+on conflict (id) do update
+  set public = true, file_size_limit = 5242880,
+      allowed_mime_types = array['image/png','image/jpeg','image/webp','image/gif'];
+
+drop policy if exists menu_images_public_read on storage.objects;
+create policy menu_images_public_read on storage.objects for select
+  using (bucket_id = 'menu-images');
+
+drop policy if exists menu_images_manager_insert on storage.objects;
+create policy menu_images_manager_insert on storage.objects for insert
+  with check (bucket_id = 'menu-images'
+              and split_part(name, '/', 1) ~ '^[0-9]+$'
+              and public.manages(split_part(name, '/', 1)::bigint));
+
+drop policy if exists menu_images_manager_update on storage.objects;
+create policy menu_images_manager_update on storage.objects for update
+  using (bucket_id = 'menu-images'
+         and split_part(name, '/', 1) ~ '^[0-9]+$'
+         and public.manages(split_part(name, '/', 1)::bigint))
+  with check (bucket_id = 'menu-images'
+              and split_part(name, '/', 1) ~ '^[0-9]+$'
+              and public.manages(split_part(name, '/', 1)::bigint));
+
+drop policy if exists menu_images_manager_delete on storage.objects;
+create policy menu_images_manager_delete on storage.objects for delete
+  using (bucket_id = 'menu-images'
+         and split_part(name, '/', 1) ~ '^[0-9]+$'
+         and public.manages(split_part(name, '/', 1)::bigint));
+
+-- --------------------------------- richer demo seed (3 restaurants)
+-- Food photos: stable Unsplash CDN URLs. Safe to re-run.
+insert into public.restaurants (id, slug, name, tagline, area, city, base_color, plan, status, is_open, table_count)
+values
+  (2, 'dhaba-house', 'Dhaba House', 'Tehari & biryani, old-Dhaka style',
+   'GEC Circle', 'Chattogram', '#0B3D26', 'starter', 'trial', true, 8),
+  (3, 'rooftop-71', 'Rooftop 71', 'Skyline dining & coffee',
+   'Banani', 'Dhaka', '#0B3D26', 'pro', 'trial', true, 15)
+on conflict (id) do nothing;
+
+insert into public.restaurant_tables (restaurant_id, table_no, seats)
+select r.id, g, 4 from public.restaurants r
+cross join lateral generate_series(1, r.table_count) as g
+where r.id in (2, 3)
+on conflict (restaurant_id, table_no) do nothing;
+
+-- Café Agrabad photos for the seeded menu (only fills empty image_url).
+update public.menu_items m set image_url = v.url
+from (values
+  ('Smash Beef Burger','https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80'),
+  ('Grilled Chicken Burger','https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=800&q=80'),
+  ('Margherita Pizza','https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80'),
+  ('BBQ Chicken Pizza','https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80'),
+  ('Cappuccino','https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80'),
+  ('Cold Brew Tonic','https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=80'),
+  ('Basque Cheesecake','https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80'),
+  ('Fudge Brownie','https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80'),
+  ('Beef Tehari','https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80'),
+  ('Chicken Biryani','https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80'),
+  ('Morog Polao','https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=800&q=80'),
+  ('Fuchka Platter','https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80'),
+  ('Kacchi Biryani','https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80'),
+  ('Mineral Water','https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=800&q=80'),
+  ('Coca-Cola','https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=80'),
+  ('Borhani','https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=800&q=80')
+) as v(name, url)
+where m.restaurant_id = 1 and m.name = v.name and m.image_url = '';
+
+insert into public.menu_items (restaurant_id, name, category, description, price, rating, prep_minutes, spice_level, sort, image_url)
+select v.rid, v.name, v.category, v.description, v.price, v.rating, v.prep, v.spice, v.sort, v.url
+from (values
+  (2,'Beef Tehari','Bangla','Old-Dhaka style mustard-oil tehari, green chilli',380,4.8,18,'hot',1,'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80'),
+  (2,'Kacchi Biryani','Bangla','Mutton kacchi, potato, borhani',520,4.9,25,'medium',2,'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80'),
+  (2,'Beef Chaap & Luchi','Bangla','Slow-cooked beef chaap, fluffy luchi',320,4.8,20,'medium',3,'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80'),
+  (2,'Haleem Bowl','Bangla','Beef haleem, ginger, green chilli, lemon',220,4.7,12,'hot',4,'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80'),
+  (2,'Fuchka Platter','Bangla','Crisp shells, spiced potato, tamarind water',180,4.6,10,'medium',5,'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80'),
+  (2,'Borhani','Drinks','বোরহানি — টক-ঝাল দইয়ের পানীয়',80,4.8,2,'mild',6,'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=800&q=80'),
+  (2,'Coca-Cola','Drinks','কোল্ড ড্রিংকস — 250ml, ঠান্ডা',40,4.7,1,'none',7,'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=80'),
+  (3,'Smash Beef Burger','Burger','Double smashed patty, cheddar, house sauce',420,4.8,15,'medium',1,'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80'),
+  (3,'BBQ Chicken Pizza','Pizza','Smoky BBQ chicken, red onion, mozzarella',720,4.8,22,'none',2,'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80'),
+  (3,'Skyline Pasta Alfredo','Pizza','Creamy alfredo, grilled chicken, parmesan',620,4.8,18,'none',3,'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80'),
+  (3,'Grilled Platter for Two','Burger','Chicken, beef strips, wedges, house dips',990,4.9,25,'medium',4,'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80'),
+  (3,'Cappuccino','Coffee','Double shot espresso, steamed milk',220,4.7,5,'none',5,'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80'),
+  (3,'Sunset Mocktail','Drinks','Orange, grenadine, soda, mint',240,4.7,4,'none',6,'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80'),
+  (3,'Basque Cheesecake','Dessert','Caramelised top, creamy centre',320,4.9,6,'none',7,'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80')
+) as v(rid, name, category, description, price, rating, prep, spice, sort, url)
+where not exists (select 1 from public.menu_items m
+                  where m.restaurant_id = v.rid and m.name = v.name);
+
+insert into public.feedback (restaurant_id, kind, rating, message, status)
+select 1, v.kind, v.rating, v.message, v.status
+from (values
+  ('review', 5, 'Burger আর cappuccino দুটোই দারুণ — QR order খুব সহজ ছিল।', 'new'),
+  ('review', 4, 'Tehari-র স্বাদ ভালো, শুধু একটু দেরি হয়েছে।', 'seen'),
+  ('suggestion', null, 'Weekend-এ kacchi combo রাখলে ভালো হয়।', 'new')
+) as v(kind, rating, message, status)
+where not exists (select 1 from public.feedback f
+                  where f.restaurant_id = 1 and f.message = v.message);
+
+select setval(pg_get_serial_sequence('public.restaurants', 'id'),
+              greatest((select coalesce(max(id), 1) from public.restaurants), 1));

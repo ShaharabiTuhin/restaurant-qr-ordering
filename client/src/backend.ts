@@ -150,7 +150,8 @@ export const BACKEND_ACTIONS = new Set([
   "getPublicTenants", "getPublicProfile", "getCustomerState", "getKitchenState",
   "getManagerState", "getPlatformState", "verifyPin", "placeOrder",
   "updateOrderStatus", "addExtraTime", "callWaiter", "acknowledgeWaiterCall",
-  "resolveWaiterCall", "saveMenuItem", "deleteMenuItem", "updateSettings",
+  "resolveWaiterCall", "saveMenuItem", "deleteMenuItem", "uploadMenuItemImage",
+  "removeMenuItemImage", "updateSettings",
   "submitSuggestion", "submitReview", "registerRestaurant",
 ]);
 
@@ -379,17 +380,68 @@ export async function backendDispatch(action: string, args: Args): Promise<unkno
     }
     case "saveMenuItem": {
       await requireManager(restaurantId);
-      const row = {
+      const id = num(args.id ?? args.menuItemId);
+      const row: Record<string, unknown> = {
         restaurant_id: restaurantId, name: str(args.name),
         category: str(args.category) || "Main", description: str(args.description),
         price: num(args.price), prep_minutes: num(args.prepMinutes, 15),
         spice_level: str(args.spiceLevel) || "none",
-        available: args.available !== false, image_url: str(args.imageUrl),
+        available: args.available !== false,
       };
-      const id = num(args.id ?? args.menuItemId);
-      const { error } = id > 0
-        ? await db().from("menu_items").update(row).eq("id", id).eq("restaurant_id", restaurantId)
-        : await db().from("menu_items").insert(row);
+      // Only touch image_url when explicitly sent, so availability toggles
+      // and text edits never wipe an uploaded food photo.
+      if (typeof args.imageUrl === "string" && args.imageUrl) row.image_url = args.imageUrl;
+      if (id > 0) {
+        const { error } = await db().from("menu_items").update(row)
+          .eq("id", id).eq("restaurant_id", restaurantId);
+        if (error) throw new Error(error.message);
+        return { ok: true, id };
+      }
+      const { data, error } = await db().from("menu_items").insert(row)
+        .select("id").single();
+      if (error) throw new Error(error.message);
+      return { ok: true, id: num(data.id) };
+    }
+    case "uploadMenuItemImage": {
+      await requireManager(restaurantId);
+      const menuItemId = num(args.menuItemId ?? args.id);
+      const mimeType = str(args.mimeType) || "image/jpeg";
+      if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mimeType)) {
+        throw new Error("শুধু ছবি (PNG/JPG/WebP/GIF) upload করা যাবে।");
+      }
+      const base64 = str(args.dataBase64);
+      if (!base64 || base64.length > 7 * 1024 * 1024) {
+        throw new Error("ছবি ৫ MB-এর বেশি হতে পারবে না।");
+      }
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const ext = mimeType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
+      // Folder prefix = restaurant id; storage RLS only lets that
+      // restaurant's manager (or admin) write inside it.
+      const path = `${restaurantId}/${menuItemId}-${Date.now()}.${ext}`;
+      const { error: upError } = await db().storage.from("menu-images")
+        .upload(path, new Blob([bytes], { type: mimeType }), { contentType: mimeType, upsert: true });
+      if (upError) throw new Error(upError.message);
+      const { data: pub } = db().storage.from("menu-images").getPublicUrl(path);
+      const { error } = await db().from("menu_items")
+        .update({ image_url: pub.publicUrl })
+        .eq("id", menuItemId).eq("restaurant_id", restaurantId);
+      if (error) throw new Error(error.message);
+      return { ok: true, imageUrl: pub.publicUrl };
+    }
+    case "removeMenuItemImage": {
+      await requireManager(restaurantId);
+      const menuItemId = num(args.menuItemId ?? args.id);
+      const { data: existing } = await db().from("menu_items")
+        .select("image_url").eq("id", menuItemId)
+        .eq("restaurant_id", restaurantId).maybeSingle();
+      const url = str(existing?.image_url);
+      const marker = "/menu-images/";
+      if (url.includes(marker)) {
+        await db().storage.from("menu-images")
+          .remove([decodeURIComponent(url.split(marker)[1] ?? "")]);
+      }
+      const { error } = await db().from("menu_items").update({ image_url: "" })
+        .eq("id", menuItemId).eq("restaurant_id", restaurantId);
       if (error) throw new Error(error.message);
       return { ok: true };
     }

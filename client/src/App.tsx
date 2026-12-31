@@ -1096,6 +1096,34 @@ function billMath(subtotal: number, vatRate: number, serviceRate: number, discou
   return { vat, service, discount, total: subtotal + vat + service - discount };
 }
 
+/* Shared footer for role screens (landing has its own full footer,
+   customer menu has its compact powered-by footer). Compact so it never
+   blocks chef/POS workflow — it sits after the screen content. */
+function SiteFooter({ dark = false }: { dark?: boolean }) {
+  const { t } = useLang();
+  const linkCls = `inline-flex min-h-11 items-center underline underline-offset-2 ${dark ? "text-[#cfe0d4]" : "text-[var(--brand-ink)]"}`;
+  return (
+    <footer className={`mt-12 border-t ${dark ? "border-white/15 text-[#a9c2b2]" : "border-[var(--brand-line)] text-[var(--dim)]"}`}>
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 px-4 py-6 text-center text-sm leading-relaxed">
+        <span className="flex items-center gap-2">
+          <img src={eivhaiIcon} alt="" width={24} height={24} className="h-6 w-6 rounded bg-white object-contain" />
+          <strong className={dark ? "text-white" : "text-[var(--brand-ink)]"}>এই ভাই</strong>
+          <span>· eivhai.com · {t("রেস্টুরেন্ট QR Ordering", "Restaurant QR Ordering")}</span>
+        </span>
+        <span>
+          Developed by <strong className={dark ? "text-white" : "text-[var(--brand-ink)]"}>Gazi Shaharabi Anwar Tuhin</strong>, AI Engineer
+        </span>
+        <nav aria-label="Developer links" className="flex flex-wrap items-center justify-center gap-x-4">
+          <a className={linkCls} href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a>
+          <a className={linkCls} href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a>
+          <a className={linkCls} href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
+        </nav>
+        <span className="text-xs">© {new Date().getFullYear()} এই ভাই · Chattogram, Bangladesh</span>
+      </div>
+    </footer>
+  );
+}
+
 export function App() {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const setLang = (l: Lang) => {
@@ -1107,8 +1135,11 @@ export function App() {
   };
   const t = (bn: string, en: string) => (lang === "bn" ? bn : en);
   const params = new URLSearchParams(window.location.search);
-  const [role, setRole] = useState<Role>(() =>
-    params.get("restaurant") || params.get("r") || params.get("table") ? "customer" : "home");
+  const [role, setRole] = useState<Role>(() => {
+    const asked = params.get("role");
+    if (asked === "chef" || asked === "manager" || asked === "owner" || asked === "profile") return asked;
+    return params.get("restaurant") || params.get("r") || params.get("table") ? "customer" : "home";
+  });
   const [pins, setPins] = useState<Record<"manager" | "platform", string>>(
     { manager: "", platform: "" });
   const tableToken = params.get("k") ?? "";
@@ -1180,7 +1211,7 @@ export function App() {
   return (
     <LangContext.Provider value={{ lang, setLang }}>
     <TableTokenContext.Provider value={tableToken}>
-    <div className={`min-h-screen ${dark ? "bg-[var(--brand-ink)] text-[#eef3ef]" : "bg-[var(--bg)] text-[var(--text)]"}`}>
+    <div className={`min-h-screen ${dark ? "dark-surface bg-[var(--brand-ink)] text-[#eef3ef]" : "bg-[var(--bg)] text-[var(--text)]"}`}>
       <SafeAreaTopScrim backgroundColor={dark ? "#12241b" : "#f4f6f4"} />
       <header className={`sticky top-0 z-30 pt-safe ${dark ? "bg-[var(--brand-ink)]" : "bg-[var(--bg)]/95 backdrop-blur"}`}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
@@ -1398,6 +1429,7 @@ export function App() {
           </button>
         </main>
       )}
+      {role !== "home" && role !== "customer" && <SiteFooter dark={dark} />}
       {receipt && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4" role="dialog" aria-label="Receipt">
           <div className="mx-auto max-w-sm">
@@ -2093,7 +2125,7 @@ function CustomerView({
           return (
             <article key={m.id} className={`flex items-start gap-3.5 border-b border-[var(--brand-line)] py-4 sm:gap-4 ${m.available ? "" : "opacity-45"}`}>
               {m.imageUrl && (
-                <img src={m.imageUrl} alt={m.name} loading="lazy"
+                <img src={m.imageUrl} alt={m.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }}
                   className="h-[72px] w-[72px] shrink-0 rounded-xl object-cover sm:h-24 sm:w-24" />
               )}
               <div className="min-w-0 flex-1">
@@ -2437,7 +2469,13 @@ function CustomerView({
       )}
       <footer className="mt-12 flex items-center justify-center gap-2 border-t border-[var(--brand-line)] pb-24 pt-5 text-center text-sm text-[var(--dim)]">
         <img src={eivhaiIcon} alt="" width={22} height={22} className="h-[22px] w-[22px] rounded bg-white object-contain" />
-        <span>Powered by <strong className="text-[var(--brand-ink)]">এই ভাই</strong> · eivhai.com</span>
+        <span className="leading-relaxed">Powered by <strong className="text-[var(--brand-ink)]">এই ভাই</strong> · eivhai.com
+          <span className="block text-xs">Developed by Gazi Shaharabi Anwar Tuhin, AI Engineer ·{" "}
+            <a className="underline" href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a> ·{" "}
+            <a className="underline" href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a> ·{" "}
+            <a className="underline" href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
+          </span>
+        </span>
       </footer>
     </main>
   );
@@ -2597,7 +2635,7 @@ function ModifierSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label={`Choose options for ${item.name}`}>
       <div className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 pb-safe sm:rounded-2xl">
         {item.imageUrl && (
-          <img src={item.imageUrl} alt={item.name} className="mb-4 h-44 w-full rounded-xl object-cover" />
+          <img src={item.imageUrl} alt={item.name} onError={(e) => { e.currentTarget.style.display = "none"; }} className="mb-4 h-44 w-full rounded-xl object-cover" />
         )}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -6923,7 +6961,7 @@ function PosItemPicker({
             <button type="button" aria-label={`Add ${m.name}`}
               onClick={() => (m.variants.length > 0 || m.addons.length > 0 ? setModifierItem(m) : add(m, "", []))}
               className="block min-h-16 w-full p-3 text-left">
-              {m.imageUrl && <img src={m.imageUrl} alt={m.name} loading="lazy" className="mb-2 h-20 w-full rounded-lg object-cover" />}
+              {m.imageUrl && <img src={m.imageUrl} alt={m.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} className="mb-2 h-20 w-full rounded-lg object-cover" />}
               <span className="block font-semibold text-[var(--brand-ink)]">{m.name}</span>
               <span className="text-sm text-[var(--dim)]">{money(m.price)} · {categoryLabel(m.category)}</span>
             </button>
@@ -8258,7 +8296,7 @@ function MenuManager({
           {data.menu.map((m) => (
             <article key={m.id} className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--brand-line)] bg-white p-3.5 text-sm ${m.available ? "" : "opacity-55"}`}>
               {m.imageUrl && (
-                <img src={m.imageUrl} alt={m.name} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                <img src={m.imageUrl} alt={m.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
               )}
               <div className="min-w-0 flex-1">
                 <strong className="text-[var(--brand-ink)]">{m.name}</strong>
@@ -8304,10 +8342,10 @@ function MenuManager({
           <div className="mt-3 space-y-3">
             <div className="rounded-xl border-2 border-dashed border-[var(--brand)] bg-[var(--brand-soft)] p-3.5">
               <label htmlFor="dish-image" className="text-base font-bold text-[var(--brand-ink)]">
-                খাবারের ছবি যোগ করুন <span className="font-medium text-[var(--dim)]">(ঐচ্ছিক)</span>
+                খাবারের ছবি upload করুন <span className="font-medium text-[var(--dim)]">(JPG/PNG/WebP, সর্বোচ্চ ৫ MB)</span>
               </label>
               <p className="mt-0.5 text-sm text-[var(--dim)]">
-                ছবি দিলে customer menu-তে ছবিসহ দেখাবে। না দিলে কোনো ছবিই দেখাবে না — বাকি সব ঠিক থাকবে।
+                ছবি দিলে customer menu-তে ছবিসহ দেখাবে। Upload-এর আগে ছবি নিজে থেকে ছোট/compress হয়ে যাবে, যাতে menu দ্রুত load হয়।
               </p>
               {(imagePreview || (editing?.imageUrl && !removeImage)) ? (
                 <img src={imagePreview || editing?.imageUrl} alt={`${form.name || "Dish"} photo preview`}
@@ -8319,9 +8357,21 @@ function MenuManager({
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(e) => {
                   const file = e.target.files?.[0] ?? null;
+                  if (file && !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+                    setFormError("শুধু ছবি (PNG/JPG/WebP/GIF) upload করা যাবে।");
+                    e.target.value = ""; return;
+                  }
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setFormError("ছবি ৫ MB-এর বেশি হতে পারবে না — ছোট ছবি বেছে নিন।");
+                    e.target.value = ""; return;
+                  }
+                  setFormError("");
                   setImageFile(file);
                   setRemoveImage(false);
-                  setImagePreview(file ? URL.createObjectURL(file) : "");
+                  setImagePreview((prev) => {
+                    if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+                    return file ? URL.createObjectURL(file) : "";
+                  });
                 }}
                 className="mt-2.5 block w-full rounded-lg bg-white px-3 py-2.5 text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-[var(--brand)] file:px-4 file:font-bold file:text-[var(--on-accent)]" />
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
@@ -11245,7 +11295,7 @@ function ProfileView({
               className={`flex items-start justify-between gap-4 rounded-xl border border-[var(--brand-line)] bg-white p-4 ${m.available ? "" : "opacity-50"}`}
             >
               {m.imageUrl && (
-                <img src={m.imageUrl} alt={m.name} loading="lazy" className="h-[72px] w-[72px] shrink-0 rounded-xl object-cover" />
+                <img src={m.imageUrl} alt={m.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-[72px] w-[72px] shrink-0 rounded-xl object-cover" />
               )}
               <div className="min-w-0 flex-1">
                 <h3 className="font-serif-display text-lg font-bold text-[var(--brand-ink)]">{m.name}</h3>

@@ -41,12 +41,59 @@ const MENU_SEED = [
   ["Coca-Cola","Drinks","কোল্ড ড্রিংকস — 250ml, ঠান্ডা",40,4.7,1,"none"],
   ["Borhani","Drinks","বোরহানি — টক-ঝাল দইয়ের পানীয়",80,4.8,2,"mild"],
 ];
+const MENU_IMAGES = {
+  "Smash Beef Burger": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
+  "Grilled Chicken Burger": "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=800&q=80",
+  "Margherita Pizza": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80",
+  "BBQ Chicken Pizza": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+  "Cappuccino": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80",
+  "Cold Brew Tonic": "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=80",
+  "Basque Cheesecake": "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80",
+  "Fudge Brownie": "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80",
+  "Beef Tehari": "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80",
+  "Chicken Biryani": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80",
+  "Morog Polao": "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=800&q=80",
+  "Fuchka Platter": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80",
+  "Kacchi Biryani": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80",
+  "Mineral Water": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=800&q=80",
+  "Coca-Cola": "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=80",
+  "Borhani": "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=800&q=80",
+};
 const menu = MENU_SEED.map(([name, category, description, price, rating, prepMinutes, spiceLevel], i) => ({
   id: i + 1, name, category, description, price, rating, prepMinutes,
-  available: true, spiceLevel, allergyTags: "", variants: [], addons: [], imageUrl: "",
+  available: true, spiceLevel, allergyTags: "", variants: [], addons: [], imageUrl: MENU_IMAGES[name] ?? "",
 }));
 const categories = [...new Set(menu.map((m) => m.category))].map((name, i) => ({
   id: i + 1, name, sort: i, itemCount: menu.filter((m) => m.category === name).length,
+}));
+
+
+// Each demo restaurant has its own menu (own ids) so switching tenant in
+// demo shows a different, alive-looking menu with food photos.
+const extraItem = (id, name, category, description, price, rating, prepMinutes, spiceLevel, image) => ({
+  id, name, category, description, price, rating, prepMinutes, available: true,
+  spiceLevel, allergyTags: "", variants: [], addons: [], imageUrl: image,
+});
+const menusByTenant = {
+  1: menu,
+  2: [
+    ...menu.filter((m) => ["Bangla", "Drinks"].includes(m.category))
+      .map((m) => ({ ...m, id: m.id + 100 })),
+    extraItem(201, "Beef Chaap & Luchi", "Bangla", "Slow-cooked beef chaap, fluffy luchi, onion salad", 320, 4.8, 20, "medium", "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80"),
+    extraItem(202, "Haleem Bowl", "Bangla", "Beef haleem, ginger, green chilli, lemon", 220, 4.7, 12, "hot", "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80"),
+    extraItem(203, "Sweet Lassi", "Drinks", "Thick curd lassi, malai top", 120, 4.6, 3, "none", "https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=800&q=80"),
+  ],
+  3: [
+    ...menu.filter((m) => ["Burger", "Pizza", "Coffee", "Dessert", "Drinks"].includes(m.category))
+      .map((m) => ({ ...m, id: m.id + 300 })),
+    extraItem(401, "Skyline Pasta Alfredo", "Pizza", "Creamy alfredo, grilled chicken, parmesan", 620, 4.8, 18, "none", "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80"),
+    extraItem(402, "Sunset Mocktail", "Drinks", "Orange, grenadine, soda, mint", 240, 4.7, 4, "none", "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80"),
+    extraItem(403, "Grilled Platter for Two", "Burger", "Chicken, beef strips, wedges, house dips", 990, 4.9, 25, "medium", "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80"),
+  ],
+};
+const menuOf = (id) => menusByTenant[Number(id)] ?? menusByTenant[1];
+const categoriesOf = (items) => [...new Set(items.map((m) => m.category))].map((name, i) => ({
+  id: i + 1, name, sort: i, itemCount: items.filter((m) => m.category === name).length,
 }));
 
 const TENANTS = [
@@ -107,8 +154,23 @@ let orders = [
   mkOrder(5, "cooking", [item(9, 1), item(16, 1)], 9),
   mkOrder(7, "ready", [item(5, 2), item(7, 1)], 16),
   mkOrder(2, "served", [item(10, 2)], 40),
+  mkOrder(4, "cooking", [item(4, 1), item(6, 2)], 12),
+  mkOrder(8, "placed", [item(13, 1), item(12, 1), item(16, 2)], 4),
+  mkOrder(1, "served", [item(5, 1), item(8, 1)], 65),
+  mkOrder(6, "served", [item(11, 2), item(14, 2)], 95),
 ];
-let waiterCalls = [];
+orders[5].note = "ঝাল কম দেবেন, ধন্যবাদ";
+let waiterCalls = [{
+  id: 1, tableNo: 5, createdAt: new Date(Date.now() - 3 * 60000).toISOString(),
+  status: "waiting", reason: "water", note: "", callCount: 1,
+  lastCallAt: new Date(Date.now() - 3 * 60000).toISOString(),
+  acknowledgedAt: null, resolvedAt: null,
+}];
+const demoFeedback = [
+  { id: 1, kind: "review", rating: 5, message: "Burger আর cappuccino দুটোই দারুণ — QR order খুব সহজ ছিল।", status: "new", createdAt: inDays(-1) },
+  { id: 2, kind: "review", rating: 4, message: "Tehari-র স্বাদ ভালো, শুধু একটু দেরি হয়েছে।", status: "seen", createdAt: inDays(-2) },
+  { id: 3, kind: "suggestion", rating: null, message: "Weekend-এ kacchi combo রাখলে ভালো হয়।", status: "new", createdAt: inDays(-3) },
+];
 
 const managerState = (id) => ({
   brand: brandOf(id), tenant: tenantOf(id),
@@ -127,14 +189,14 @@ const managerState = (id) => ({
   portpos: { status: "sandbox", mode: "sandbox", merchantKeyMasked: "", appKeyMasked: "", hasMerchantKey: false, hasAppKey: false, cardFeeRate: 2.5, mfsFeeRate: 2.2, fixedFee: 1 },
   orderBaseUrl: "", pinIsDefault: true, demoMode: true,
   tableTokens: tablesOf(id).map((t) => ({ tableNo: t.tableNo, token: "demo" })),
-  parcelToken: "demo", broadcasts: [], menu, categories, orders,
+  parcelToken: "demo", broadcasts: [], menu: menuOf(id), categories: categoriesOf(menuOf(id)), orders,
   waiterCalls, waiterCallHistory: waiterCalls,
   gameLeaderboard: [], gameRewards: [],
   todaySales: 8450, todayCashSales: 5200, todayOnlineSales: 3250, todayFees: 72,
   todayNet: 8378, todayOrders: 23, todayPaidOrders: 19,
-  bookings: [], pendingBookings: 0, offers,
-  reviews: { average: 4.7, count: 12, lowCount: 1, recent: [] },
-  suggestions: [],
+  bookings: [{ id: 1, bookingCode: "BK-DEMO-7", name: "Demo Guest", phone: "", guests: 6, date: inDays(1).slice(0, 10), time: "19:30", status: "pending", note: "Window seat" }], pendingBookings: 1, offers,
+  reviews: { average: 4.7, count: 128, lowCount: 3, recent: demoFeedback.filter((f) => f.kind === "review") },
+  suggestions: demoFeedback,
   stock: [
     { id: 1, name: "Chicken", qty: 18, unit: "kg", threshold: 10, low: false, unitPrice: 280 },
     { id: 2, name: "Beef", qty: 6, unit: "kg", threshold: 8, low: true, unitPrice: 750 },
@@ -165,11 +227,11 @@ function dispatch(action, args = {}) {
     case "getPublicTenants":
       return { tenants: TENANTS.map((t) => ({ ...t, logoUrl: "", status: "trial" })) };
     case "getPublicProfile":
-      return { brand: brandOf(id), tenant: tenantOf(id), menu, charity, tables: tablesOf(id) };
+      return { brand: brandOf(id), tenant: tenantOf(id), menu: menuOf(id), charity, tables: tablesOf(id) };
     case "getCustomerState":
       return {
         tokenValid: true, demoMode: true, brand: brandOf(id), tenant: tenantOf(id),
-        billing: { vatRate: 5, serviceRate: 0, parcelFee: 60 }, menu, categories,
+        billing: { vatRate: 5, serviceRate: 0, parcelFee: 60 }, menu: menuOf(id), categories: categoriesOf(menuOf(id)),
         orders: orders.filter((o) => o.tableNo === Number(args.tableNo || 0)),
         waiterWaiting: waiterCalls.some((c) => c.tableNo === Number(args.tableNo) && c.status !== "done"),
         waiterCall: waiterCalls.find((c) => c.tableNo === Number(args.tableNo) && c.status !== "done") ?? null,
@@ -194,7 +256,7 @@ function dispatch(action, args = {}) {
       return { ok: true };
     case "placeOrder": {
       const items = (args.items ?? []).map((i) => {
-        const m = menu.find((x) => x.id === Number(i.menuItemId ?? i.id)) ?? menu[0];
+        const items0 = menuOf(id); const m = items0.find((x) => x.id === Number(i.menuItemId ?? i.id)) ?? items0[0];
         return { name: m.name, price: m.price, qty: Number(i.qty ?? 1), modifierLabel: i.modifierLabel ?? "" };
       });
       const o = mkOrder(Number(args.tableNo || 1), "placed", items.length ? items : [item(1, 1)], 0);
@@ -258,6 +320,53 @@ function dispatch(action, args = {}) {
       let inner = {};
       try { inner = JSON.parse(args.argsJson ?? "{}"); } catch { inner = {}; }
       return { ok: true, resultJson: JSON.stringify(dispatch(args.action, inner)) };
+    }
+    case "saveMenuItem": {
+      const items = menuOf(id);
+      const existing = items.find((x) => x.id === Number(args.id ?? args.menuItemId));
+      if (existing) {
+        Object.assign(existing, {
+          name: args.name ?? existing.name, category: args.category ?? existing.category,
+          description: args.description ?? existing.description,
+          price: Number(args.price ?? existing.price),
+          rating: Number(args.rating ?? existing.rating),
+          prepMinutes: Number(args.prepMinutes ?? existing.prepMinutes),
+          available: args.available !== false,
+          spiceLevel: args.spiceLevel ?? existing.spiceLevel,
+          allergyTags: args.allergyTags ?? existing.allergyTags,
+          variants: args.variants ?? existing.variants,
+          addons: args.addons ?? existing.addons,
+        });
+        return { ok: true, id: existing.id };
+      }
+      const created = {
+        id: Math.max(0, ...items.map((x) => x.id)) + 1,
+        name: args.name ?? "New dish", category: args.category ?? "Main",
+        description: args.description ?? "", price: Number(args.price ?? 0),
+        rating: Number(args.rating ?? 4.5), prepMinutes: Number(args.prepMinutes ?? 15),
+        available: args.available !== false, spiceLevel: args.spiceLevel ?? "none",
+        allergyTags: args.allergyTags ?? "", variants: args.variants ?? [],
+        addons: args.addons ?? [], imageUrl: "",
+      };
+      items.push(created);
+      return { ok: true, id: created.id };
+    }
+    case "deleteMenuItem": {
+      const items = menuOf(id);
+      const idx = items.findIndex((x) => x.id === Number(args.id ?? args.menuItemId));
+      if (idx >= 0) items.splice(idx, 1);
+      return { ok: true };
+    }
+    case "uploadMenuItemImage": {
+      // Demo: keep the compressed photo as an in-memory data URL.
+      const m = menuOf(id).find((x) => x.id === Number(args.menuItemId ?? args.id));
+      if (m && args.dataBase64) m.imageUrl = `data:${args.mimeType ?? "image/jpeg"};base64,${args.dataBase64}`;
+      return { ok: true, imageUrl: m?.imageUrl ?? "" };
+    }
+    case "removeMenuItemImage": {
+      const m = menuOf(id).find((x) => x.id === Number(args.menuItemId ?? args.id));
+      if (m) m.imageUrl = "";
+      return { ok: true };
     }
     default:
       return { ok: true };

@@ -22,6 +22,37 @@ Developed by **Gazi Shaharabi Anwar Tuhin** — https://www.stuhin.tech/ ·
 shaharabituhin@gmail.com · Chattogram, Bangladesh.
 
 
+## Header/footer, food photos, richer demo — changelog 31 Dec 2026 (latest)
+
+- **Header + footer everywhere:** sticky header (logo/name, Login,
+  language) on all screens; landing keeps its full footer, customer
+  menu its compact powered-by footer, and profile/chef/manager/admin
+  screens now end with a shared footer (এই ভাই · eivhai.com, developer
+  Gazi Shaharabi Anwar Tuhin, AI Engineer, Portfolio/GitHub/LinkedIn).
+  Footer is after the content, so chef/POS workflow is never blocked.
+- **Text/alignment/colour audit:** one type scale (12 caption / 14
+  secondary / 16 body / 20 / 24 / 32 headings / 48 hero only), one
+  deep-green shade family, balanced heading wrap, dark chef surface
+  contrast variables (`--dim` lifted for >=4.5:1 on the dark green),
+  consistent max-width/padding in header and footer, 44px footer links.
+- **Food image upload:** manager add/edit dish form uploads a food
+  photo (preview, PNG/JPG/WebP/GIF only, max 5 MB, client-side resize
+  to max 1200px JPEG before upload). Real mode stores it in the
+  Supabase Storage bucket **`menu-images`** (created by
+  `supabase_schema.sql`: public read, only that restaurant's manager
+  or admin can write, path `<restaurant_id>/<item>-<ts>.jpg`) and saves
+  the public URL to `menu_items.image_url`; customer menu shows it.
+  Availability toggles/text edits no longer wipe the photo. Demo mode
+  keeps the compressed photo in memory (data URL, resets on reload).
+- **Richer demo seed:** 3 restaurants (Café Agrabad, Dhaba House,
+  Rooftop 71), each with its own menu incl. food photos (stable
+  Unsplash CDN URLs), tables, 8 sample orders in every status, a
+  waiting waiter call, reviews/suggestions and a pending booking —
+  in both the in-memory demo and the SQL seed (re-run safe).
+- Setup note: re-run the whole `supabase_schema.sql` once to create
+  the `menu-images` bucket + storage policies and the extra seed;
+  no new env vars, no secret keys in the frontend.
+
 ## Standing-lessons polish — changelog 31 Dec 2026 (later)
 
 Micro-interactions: button press scale, glass auth modal with pop-in,
