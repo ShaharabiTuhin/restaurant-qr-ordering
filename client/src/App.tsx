@@ -12,7 +12,7 @@ const QRCode = (
   }
 ).QRCode ?? (qrCodeModule as unknown as { default: ComponentType<{ value: string; size?: number; fgColor?: string }> }).default;
 import {
-  Bell, BellRing, BookOpen, CalendarCheck, Check, ChefHat, Clock, CreditCard,
+  ArrowLeft, Bell, BellRing, BookOpen, CalendarCheck, Check, ChefHat, Clock, CreditCard,
   Gamepad2, Gift, HeartHandshake, Home, LayoutDashboard, Minus, MoreVertical, Pencil,
   Lightbulb, Plus, Printer, QrCode, Receipt, RotateCcw, Search, ShieldCheck, Star, Table2, Trash2,
   User, UtensilsCrossed, Volume2, X,
@@ -1096,28 +1096,49 @@ function billMath(subtotal: number, vatRate: number, serviceRate: number, discou
   return { vat, service, discount, total: subtotal + vat + service - discount };
 }
 
+/* Developer credit — one shared layout for every footer so it never
+   wraps awkwardly: a single centred line on desktop, clean stacked
+   centred lines on mobile, and the name itself never breaks mid-name
+   (see .developer-line in theme.css). */
+function DeveloperLine({ dark = false }: { dark?: boolean }) {
+  const linkCls = `inline-flex min-h-11 items-center whitespace-nowrap px-1 underline underline-offset-2 ${dark ? "text-[#cfe0d4]" : "text-[var(--brand-ink)]"}`;
+  return (
+    <span className="developer-line">
+      <span className="dev-credit">
+        <span>Developed by</span>{" "}
+        <strong className={`dev-name ${dark ? "text-white" : "text-[var(--brand-ink)]"}`}>
+          Gazi Shaharabi Anwar Tuhin
+        </strong>
+      </span>
+      <span className="dev-sep" aria-hidden>·</span>
+      <span className="dev-title">AI Engineer</span>
+      <span className="dev-sep" aria-hidden>·</span>
+      <nav aria-label="Developer links" className="dev-links">
+        <a className={linkCls} href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a>
+        <span aria-hidden>·</span>
+        <a className={linkCls} href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a>
+        <span aria-hidden>·</span>
+        <a className={linkCls} href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
+      </nav>
+    </span>
+  );
+}
+
 /* Shared footer for role screens (landing has its own full footer,
    customer menu has its compact powered-by footer). Compact so it never
    blocks chef/POS workflow — it sits after the screen content. */
 function SiteFooter({ dark = false }: { dark?: boolean }) {
   const { t } = useLang();
-  const linkCls = `inline-flex min-h-11 items-center underline underline-offset-2 ${dark ? "text-[#cfe0d4]" : "text-[var(--brand-ink)]"}`;
   return (
     <footer className={`mt-12 border-t ${dark ? "border-white/15 text-[#a9c2b2]" : "border-[var(--brand-line)] text-[var(--dim)]"}`}>
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 px-4 py-6 text-center text-sm leading-relaxed">
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <img src={eivhaiIcon} alt="" width={24} height={24} className="h-6 w-6 rounded bg-white object-contain" />
-          <strong className={dark ? "text-white" : "text-[var(--brand-ink)]"}>এই ভাই</strong>
-          <span>· eivhai.com · {t("রেস্টুরেন্ট QR Ordering", "Restaurant QR Ordering")}</span>
+          <strong className={`whitespace-nowrap ${dark ? "text-white" : "text-[var(--brand-ink)]"}`}>এই ভাই</strong>
+          <span className="whitespace-nowrap">· eivhai.com</span>
+          <span className="whitespace-nowrap">· {t("রেস্টুরেন্ট QR Ordering", "Restaurant QR Ordering")}</span>
         </span>
-        <span>
-          Developed by <strong className={dark ? "text-white" : "text-[var(--brand-ink)]"}>Gazi Shaharabi Anwar Tuhin</strong>, AI Engineer
-        </span>
-        <nav aria-label="Developer links" className="flex flex-wrap items-center justify-center gap-x-4">
-          <a className={linkCls} href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a>
-          <a className={linkCls} href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a>
-          <a className={linkCls} href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
-        </nav>
+        <DeveloperLine dark={dark} />
         <span className="text-xs">© {new Date().getFullYear()} এই ভাই · Chattogram, Bangladesh</span>
       </div>
     </footer>
@@ -1196,6 +1217,37 @@ export function App() {
     setRole(nextRole);
   };
 
+  /* Navigation rules (31 Dec 2026):
+     - Every non-home screen gets a clear Back/Home button in the header.
+     - DEMO mode (no Supabase env): a visible demo switcher lets visitors
+       jump between ALL pages/roles from anywhere.
+     - REAL mode: a customer (customer/profile screens) can only go back
+       home or open their own orders (Login panel) — no switcher to
+       chef/manager/admin. Staff screens keep a switcher, and manager/
+       admin content still requires the proper email login (PIN gate /
+       RLS) — switching to the gate is not access. */
+  const demoMode = !supabaseConfigured;
+  const staffScreen = role === "chef" || role === "manager" || role === "owner";
+  const showRoleSwitcher = demoMode || staffScreen;
+  const goHome = () => {
+    setRoleMenuOpen(false);
+    setRole("home");
+    // Drop QR/role params so a reload stays on the landing/restaurant list.
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ }
+    window.scrollTo({ top: 0 });
+  };
+  const switchRole = (next: Role) => {
+    setRoleMenuOpen(false);
+    setRole(next);
+    try {
+      const url = new URL(window.location.href);
+      if (next === "home") url.search = "";
+      else url.searchParams.set("role", next);
+      window.history.replaceState(null, "", url.toString());
+    } catch { /* ignore */ }
+    window.scrollTo({ top: 0 });
+  };
+
   const dark = role === "chef";
   const headerName = role === "home" || role === "owner" ? "এই ভাই" : brandName;
   useEffect(() => {
@@ -1215,36 +1267,57 @@ export function App() {
       <SafeAreaTopScrim backgroundColor={dark ? "#12241b" : "#f4f6f4"} />
       <header className={`sticky top-0 z-30 pt-safe ${dark ? "bg-[var(--brand-ink)]" : "bg-[var(--bg)]/95 backdrop-blur"}`}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
-          {/* On phones the role nav becomes its own full-width row of five
+          {/* On phones the role nav becomes its own full-width row of
               equal 44px targets — no awkward wrapping pill. */}
-          <span className="flex items-center gap-2.5">
-            {role === "home" || role === "owner" ? (
-              <img src={eivhaiIcon} alt="এই ভাই logo" width={38} height={38}
-                className="h-[38px] w-[38px] shrink-0 rounded-lg bg-white object-contain ring-1 ring-[var(--brand-line)]" />
-            ) : (
-              <LogoMark name={brandName} logoUrl={brandLogo} size={34} />
+          <span className="flex min-w-0 items-center gap-2.5">
+            {role !== "home" && (
+              <button
+                type="button"
+                onClick={goHome}
+                aria-label={t("হোমে ফিরুন — রেস্টুরেন্টের তালিকা", "Back to home — restaurant list")}
+                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold ${dark ? "border-white/30 text-white" : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"}`}
+              >
+                <ArrowLeft size={17} aria-hidden /> {t("হোম", "Home")}
+              </button>
             )}
-            <span className="leading-tight">
-              <span className="font-serif-display block text-lg font-bold">{headerName}</span>
-              {(role === "home" || role === "owner") && (
-                <span className="block text-xs font-semibold tracking-wide text-[var(--dim)]">eivhai.com</span>
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label={t("এই ভাই হোম", "Ei Bhai home")}
+              className="flex min-w-0 items-center gap-2.5 text-left"
+            >
+              {role === "home" || role === "owner" ? (
+                <img src={eivhaiIcon} alt="এই ভাই logo" width={38} height={38}
+                  className="h-[38px] w-[38px] shrink-0 rounded-lg bg-white object-contain ring-1 ring-[var(--brand-line)]" />
+              ) : (
+                <LogoMark name={brandName} logoUrl={brandLogo} size={34} />
               )}
-            </span>
+              <span className="min-w-0 leading-tight">
+                <span className="font-serif-display block truncate text-lg font-bold">{headerName}</span>
+                {(role === "home" || role === "owner") && (
+                  <span className="block text-xs font-semibold tracking-wide text-[var(--dim)]">eivhai.com</span>
+                )}
+              </span>
+            </button>
           </span>
           {role === "home" && (
-            <nav aria-label="Role" className="order-3 grid w-full grid-cols-5 gap-1 rounded-2xl border border-[var(--brand-line)] bg-white p-1 shadow-[var(--shadow-card)] sm:order-none sm:flex sm:w-auto sm:flex-wrap sm:rounded-full">
+            <nav aria-label="Role" className={`order-3 grid w-full ${demoMode ? "grid-cols-5" : "grid-cols-2"} gap-1 rounded-2xl border border-[var(--brand-line)] bg-white p-1 shadow-[var(--shadow-card)] sm:order-none sm:flex sm:w-auto sm:flex-wrap sm:rounded-full`}>
               {([
                 ["home", Home, t("হোম", "Home")],
                 ["customer", User, t("কাস্টমার", "Customer")],
-                ["chef", ChefHat, t("শেফ", "Chef")],
-                ["manager", LayoutDashboard, t("ম্যানেজার", "Manager")],
-                ["owner", ShieldCheck, t("মালিক", "Owner")],
+                // Staff pages are demo-switchable only; in real mode they
+                // are reached through Login (manager/admin), never here.
+                ...(demoMode ? [
+                  ["chef", ChefHat, t("শেফ", "Chef")],
+                  ["manager", LayoutDashboard, t("ম্যানেজার", "Manager")],
+                  ["owner", ShieldCheck, t("মালিক", "Owner")],
+                ] as const : []),
               ] as const).map(([r, Icon, label]) => (
                 <button
                   key={r}
                   type="button"
                   aria-pressed={role === r}
-                  onClick={() => setRole(r)}
+                  onClick={() => switchRole(r)}
                   className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-sm font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3.5 sm:py-2 sm:text-sm ${
                     role === r
                       ? "bg-[var(--brand)] text-[var(--on-accent)]"
@@ -1270,10 +1343,12 @@ export function App() {
               }}
             />
             <LangToggle dark={dark} />
-            {role !== "home" && role !== "customer" && (
+            {role !== "home" && showRoleSwitcher && (
               <button
                 type="button"
-                aria-label={t("আরো অপশন — অন্য স্ক্রিনে যান", "More options — switch screen")}
+                aria-label={demoMode
+                  ? t("Demo — সব স্ক্রিনে যান", "Demo — switch to any screen")
+                  : t("আরো অপশন — অন্য স্ক্রিনে যান", "More options — switch screen")}
                 aria-expanded={roleMenuOpen}
                 onClick={() => setRoleMenuOpen(true)}
                 className={`flex min-h-11 min-w-11 items-center justify-center rounded-full border ${dark ? "border-white/30 text-white" : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"}`}
@@ -1283,6 +1358,38 @@ export function App() {
             )}
           </span>
         </div>
+        {demoMode && role !== "home" && (
+          <nav aria-label={t("Demo — সব স্ক্রিন", "Demo — all screens")}
+            className={`no-print border-t ${dark ? "border-white/15" : "border-[var(--brand-line)]"}`}>
+            <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-2">
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${dark ? "bg-white/15 text-white" : "bg-[var(--brand-soft)] text-[var(--brand-ink)]"}`}>
+                Demo
+              </span>
+              {([
+                ["home", Home, t("হোম", "Home")],
+                ["customer", User, t("কাস্টমার", "Customer")],
+                ["profile", CalendarCheck, t("তথ্য/Booking", "Info/Booking")],
+                ["chef", ChefHat, t("শেফ", "Chef")],
+                ["manager", LayoutDashboard, t("ম্যানেজার", "Manager")],
+                ["owner", ShieldCheck, t("মালিক", "Owner")],
+              ] as const).map(([r, Icon, label]) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={role === r}
+                  onClick={() => switchRole(r)}
+                  className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${
+                    role === r
+                      ? "bg-[var(--brand)] text-[var(--on-accent)]"
+                      : dark ? "text-[#cfe0d4]" : "text-[var(--dim)]"
+                  }`}
+                >
+                  <Icon size={16} aria-hidden /> {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
         {(role === "chef" || role === "manager") && (
           <div className={`border-t ${dark ? "border-white/15" : "border-[var(--brand-line)]"}`}>
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2">
@@ -1314,19 +1421,31 @@ export function App() {
       </header>
       <OfflineStatusBar dark={dark} />
 
-      <MoreSheet open={roleMenuOpen} onClose={() => setRoleMenuOpen(false)}
-        title={t("অন্য স্ক্রিনে যান", "Switch screen")}>
+      {/* Switcher sheet: demo = every page; real staff screens only
+          (real customers never see it — see showRoleSwitcher). */}
+      <MoreSheet open={roleMenuOpen && showRoleSwitcher} onClose={() => setRoleMenuOpen(false)}
+        title={demoMode ? t("Demo — সব স্ক্রিনে যান", "Demo — switch to any screen") : t("অন্য স্ক্রিনে যান", "Switch screen")}>
         <div className="space-y-1">
           {([
-            ["home", Home, t("হোম", "Home"), t("Landing page", "Landing page")],
+            ["home", Home, t("হোম", "Home"), t("Landing page / রেস্টুরেন্টের তালিকা", "Landing page / restaurant list")],
             ["customer", User, t("কাস্টমার", "Customer"), t("QR মেনু ও অর্ডার", "QR menu & ordering")],
-            ["chef", ChefHat, t("শেফ", "Chef"), t("কিচেন ডিসপ্লে", "Kitchen display")],
-            ["manager", LayoutDashboard, t("ম্যানেজার", "Manager"), t("ড্যাশবোর্ড (PIN লাগবে)", "Dashboard (PIN required)")],
-            ["owner", ShieldCheck, t("মালিক", "Owner"), t("সব রেস্টুরেন্ট (PIN লাগবে)", "All restaurants (PIN required)")],
+            ...(demoMode ? [
+              ["profile", CalendarCheck, t("তথ্য/Booking", "Info/Booking"), t("খোলার সময় ও pre-booking", "Opening hours & pre-booking")],
+            ] as const : []),
+            ["chef", ChefHat, t("শেফ", "Chef"),
+              demoMode ? t("কিচেন ডিসপ্লে", "Kitchen display") : t("কিচেন ডিসপ্লে (manager login লাগবে)", "Kitchen display (manager login required)")],
+            ["manager", LayoutDashboard, t("ম্যানেজার", "Manager"),
+              demoMode ? t("ড্যাশবোর্ড (demo PIN 1234)", "Dashboard (demo PIN 1234)") : t("ড্যাশবোর্ড (manager login লাগবে)", "Dashboard (manager login required)")],
+            // Real mode: Owner/Admin is only offered from the admin screen
+            // itself; everyone else reaches it through Login, not switching.
+            ...(demoMode || role === "owner" ? [
+              ["owner", ShieldCheck, t("মালিক", "Owner"),
+                demoMode ? t("সব রেস্টুরেন্ট (demo PIN 9999)", "All restaurants (demo PIN 9999)") : t("সব রেস্টুরেন্ট (admin login)", "All restaurants (admin login)")],
+            ] as const : []),
           ] as const).map(([r, Icon, label, hint]) => (
             <MoreItem key={r} icon={<Icon size={21} aria-hidden />} label={label} hint={hint}
               badge={role === r ? t("এখন এখানে", "Current") : undefined}
-              onClick={() => { setRoleMenuOpen(false); setRole(r); }} />
+              onClick={() => switchRole(r)} />
           ))}
         </div>
       </MoreSheet>
@@ -1366,7 +1485,7 @@ export function App() {
           onBrand={onBrand}
           onReceipt={showReceipt}
           onProfile={() => setRole("profile")}
-          onGoHome={() => setRole("home")}
+          onGoHome={goHome}
         />
       )}
       {role === "chef" && (
@@ -1423,7 +1542,7 @@ export function App() {
             {t("QR code-টা আবার scan করুন, অথবা restaurant-এর সঠিক লিংক ব্যবহার করুন।",
                "Please scan the table QR code again, or use the restaurant's correct link.")}
           </p>
-          <button type="button" onClick={() => setRole("home")}
+          <button type="button" onClick={goHome}
             className="mt-6 rounded-xl bg-[var(--brand)] px-6 py-3 font-semibold text-[var(--on-accent)]">
             {t("হোমে ফিরুন", "Back to home")}
           </button>
@@ -2467,14 +2586,14 @@ function CustomerView({
           </div>
         </div>
       )}
-      <footer className="mt-12 flex items-center justify-center gap-2 border-t border-[var(--brand-line)] pb-24 pt-5 text-center text-sm text-[var(--dim)]">
-        <img src={eivhaiIcon} alt="" width={22} height={22} className="h-[22px] w-[22px] rounded bg-white object-contain" />
-        <span className="leading-relaxed">Powered by <strong className="text-[var(--brand-ink)]">এই ভাই</strong> · eivhai.com
-          <span className="block text-xs">Developed by Gazi Shaharabi Anwar Tuhin, AI Engineer ·{" "}
-            <a className="underline" href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a> ·{" "}
-            <a className="underline" href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a> ·{" "}
-            <a className="underline" href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
-          </span>
+      <footer className="mt-12 border-t border-[var(--brand-line)] pb-24 pt-5 text-center text-sm text-[var(--dim)]">
+        <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 leading-relaxed">
+          <img src={eivhaiIcon} alt="" width={22} height={22} className="h-[22px] w-[22px] rounded bg-white object-contain" />
+          <span className="whitespace-nowrap">Powered by <strong className="text-[var(--brand-ink)]">এই ভাই</strong></span>
+          <span className="whitespace-nowrap">· eivhai.com</span>
+        </span>
+        <span className="mt-1 block text-xs leading-relaxed">
+          <DeveloperLine />
         </span>
       </footer>
     </main>
@@ -9601,7 +9720,8 @@ function Landing({
             ["customer", Gamepad2, t("Games ও বই", "Games & books"),
              t("Order-এর পর waiting screen-এ Ludo, দাবা, বই", "Ludo, chess and books on the waiting screen after ordering"), ""],
             ["chef", ChefHat, t("Chef / Kitchen", "Chef / Kitchen"),
-             t("Live order queue, ready tap, +5/+10 মিনিট", "Live order queue, ready tap, +5/+10 minutes"), ""],
+             t("Live order queue, ready tap, +5/+10 মিনিট", "Live order queue, ready tap, +5/+10 minutes"),
+             supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : ""],
             ["manager", LayoutDashboard, t("Manager dashboard", "Manager dashboard"),
              t("Restaurant owner-এর screen — order, মেনু, বিলিং", "Restaurant owner's screen — orders, menu, billing"),
              supabaseConfigured ? t("Manager login লাগবে", "Manager login required") : "PIN: 1234"],
@@ -9895,7 +10015,9 @@ function Landing({
           <div>
             <p className="font-bold text-[var(--brand-ink)]">{t("যোগাযোগ", "Contact")}</p>
             <p className="mt-1">
-              Developed by <strong className="text-[var(--brand-ink)]">Gazi Shaharabi Anwar Tuhin</strong>
+              <span className="block">Developed by</span>
+              <strong className="block whitespace-nowrap text-[var(--brand-ink)]">Gazi Shaharabi Anwar Tuhin</strong>
+              <span className="block">AI Engineer</span>
             </p>
             <p className="mt-1">
               <a href="https://www.stuhin.tech/" target="_blank" rel="noreferrer" className="underline">stuhin.tech</a>
@@ -9905,15 +10027,14 @@ function Landing({
             <p className="mt-1">Chattogram, Bangladesh</p>
           </div>
         </div>
-        <p className="mt-6 text-center">
-          © {new Date().getFullYear()} এই ভাই · eivhai.com · {t("বাংলাদেশের রেস্টুরেন্ট ও ক্যাফের জন্য QR ordering", "QR ordering for restaurants and cafes in Bangladesh")}
-          <span className="mt-2 block">
-            Developed by <strong>Gazi Shaharabi Anwar Tuhin</strong>, AI Engineer ·{" "}
-            <a className="underline" href="https://www.stuhin.tech/" target="_blank" rel="noreferrer">Portfolio</a> ·{" "}
-            <a className="underline" href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">GitHub</a> ·{" "}
-            <a className="underline" href="https://www.linkedin.com/in/shaharabi/" target="_blank" rel="noreferrer">LinkedIn</a>
-          </span>
-        </p>
+        <div className="mt-6 text-center">
+          <p>
+            © {new Date().getFullYear()} এই ভাই · eivhai.com · {t("বাংলাদেশের রেস্টুরেন্ট ও ক্যাফের জন্য QR ordering", "QR ordering for restaurants and cafes in Bangladesh")}
+          </p>
+          <p className="mt-2">
+            <DeveloperLine />
+          </p>
+        </div>
       </footer>
     </main>
   );

@@ -22,7 +22,32 @@ Developed by **Gazi Shaharabi Anwar Tuhin** — https://www.stuhin.tech/ ·
 shaharabituhin@gmail.com · Chattogram, Bangladesh.
 
 
-## Header/footer, food photos, richer demo — changelog 31 Dec 2026 (latest)
+## Customer navigation + developer-line fix — changelog 31 Dec 2026 (latest)
+
+- **Back/Home everywhere:** every non-home screen (customer, profile,
+  chef, manager, admin) now has a clear **← হোম / Home** button in the
+  header, and the logo/name also goes home. Going home clears the
+  QR/role URL params, so a reload stays on the landing/restaurant list
+  instead of bouncing back into the customer page.
+- **Demo switcher:** in demo mode (no Supabase env) a visible **Demo**
+  bar under the header switches between all pages from anywhere —
+  Home, Customer, Info/Booking, Chef, Manager, Owner — plus the same
+  list in the ⋮ sheet.
+- **Real mode locked down:** a real customer (customer/profile screens)
+  sees no switcher at all — only Back/Home and their own orders via
+  Login. The landing header nav shows only Home/Customer; Chef/
+  Manager/Admin are reached through Login (manager/admin email +
+  RLS), and the demo-section staff cards are labelled
+  "login required". Staff screens keep a switcher, but manager/admin
+  content still requires the proper login — opening the gate is not
+  access, and demo PINs still unlock nothing in real mode.
+- **Developer info line break fixed:** one shared developer-credit
+  layout in all footers (landing, customer, role screens) — a single
+  centred line on desktop, clean stacked centred lines on mobile
+  ("Developed by" / name / "AI Engineer" / links), and the name
+  **Gazi Shaharabi Anwar Tuhin** never breaks mid-name.
+
+## Header/footer, food photos, richer demo — changelog 31 Dec 2026
 
 - **Header + footer everywhere:** sticky header (logo/name, Login,
   language) on all screens; landing keeps its full footer, customer
