@@ -209,3 +209,23 @@ footer a { text-underline-offset: 2px; }
     row-gap: 0.125rem;
   }
 }
+
+/* ---- Full UI/UX overlap audit pass (31 Dec 2026) ----
+   Systematic guards so items never overlap/displace on any screen:
+   grid/flex children may shrink, long words wrap, media keeps its box,
+   fixed bottom bars never cover the footer, scroll rows hide bars. */
+main .grid > *, main .flex > * { min-width: 0; }
+main img { object-fit: cover; }
+main table { max-width: 100%; }
+h1, h2, h3, p, li, td, th { overflow-wrap: break-word; }
+.demo-nav { scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.demo-nav::-webkit-scrollbar { display: none; }
+.demo-nav > button { scroll-snap-align: start; }
+@media (max-width: 1023px) {
+  /* Manager bottom nav / waiter FAB clearance for every footer. */
+  footer { padding-bottom: 6.5rem; }
+}
+@media (max-width: 640px) {
+  /* Modals/sheets stay inside the phone viewport. */
+  [role="dialog"] > div { max-width: calc(100vw - 1.5rem); }
+}

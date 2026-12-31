@@ -101,7 +101,7 @@ export function AuthPanel({ dark = false, onOpenManager, onOpenAdmin }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${
+        className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-semibold sm:px-3.5 ${
           dark
             ? "border-white/30 text-white"
             : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"

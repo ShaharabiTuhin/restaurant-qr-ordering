@@ -58,7 +58,7 @@ function LangToggle({ dark = false }: { dark?: boolean }) {
         <button key={code} type="button" aria-pressed={lang === code}
           aria-label={code === "bn" ? "বাংলা ভাষা" : "English language"}
           onClick={() => setLang(code)}
-          className={`min-h-11 px-3 text-sm font-bold ${
+          className={`min-h-11 px-2 text-sm font-bold sm:px-3 ${
             lang === code
               ? "bg-[var(--brand)] text-[var(--on-accent)]"
               : dark ? "text-[#cfe0d4]" : "text-[var(--brand-ink)]"
@@ -123,9 +123,9 @@ function OfflineStatusBar({ dark = false }: { dark?: boolean }) {
   }
   return (
     <div className={`no-print ${tone}`} role="status" aria-live="polite">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm font-semibold">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 py-1 text-center text-sm font-semibold sm:justify-start sm:px-4 sm:text-left">
         <span aria-hidden>{online ? (pending > 0 || syncing ? "⟳" : "✓") : "⚠"}</span>
-        <span className="min-w-0 flex-1">{text}</span>
+        <span className="min-w-0">{text}</span>
         {(pending > 0 || failed > 0) && (
           <button type="button" onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
@@ -1301,7 +1301,7 @@ export function App() {
     <div className={`min-h-screen ${dark ? "dark-surface bg-[var(--brand-ink)] text-[#eef3ef]" : "bg-[var(--bg)] text-[var(--text)]"}`}>
       <SafeAreaTopScrim backgroundColor={dark ? "#12241b" : "#f4f6f4"} />
       <header className={`sticky top-0 z-40 shadow-[0_1px_0_var(--brand-line)] pt-safe ${dark ? "bg-[var(--brand-ink)]" : "bg-[var(--bg)]/95 backdrop-blur"}`}>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2.5 sm:gap-x-3 sm:px-4 sm:py-3">
           {/* On phones the role nav becomes its own full-width row of
               equal 44px targets — no awkward wrapping pill. */}
           <span className="flex min-w-0 items-center gap-2.5">
@@ -1328,7 +1328,7 @@ export function App() {
                 <LogoMark name={brandName} logoUrl={brandLogo} size={34} />
               )}
               <span className="min-w-0 leading-tight">
-                <span className="font-serif-display block truncate text-lg font-bold">{headerName}</span>
+                <span className={`font-serif-display block truncate text-base font-bold sm:text-lg ${role === "home" || role === "owner" ? "" : "max-[479px]:hidden"}`}>{headerName}</span>
                 {(role === "home" || role === "owner") && (
                   <span className="block text-xs font-semibold tracking-wide text-[var(--dim)]">eivhai.com</span>
                 )}
@@ -1402,7 +1402,7 @@ export function App() {
         {demoMode && role !== "home" && (
           <nav aria-label={t("Demo — সব স্ক্রিন", "Demo — all screens")}
             className={`no-print border-t ${dark ? "border-white/15" : "border-[var(--brand-line)]"}`}>
-            <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-2">
+            <div className="demo-nav mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-3 py-2 sm:px-4">
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${dark ? "bg-white/15 text-white" : "bg-[var(--brand-soft)] text-[var(--brand-ink)]"}`}>
                 Demo
               </span>
@@ -1448,7 +1448,7 @@ export function App() {
                 aria-label={t("রেস্টুরেন্ট বেছে নিন", "Select restaurant")}
                 value={restaurantId}
                 onChange={(e) => selectTenant(Number(e.target.value), role)}
-                className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${dark ? "border-white/25 bg-[var(--brand)] text-white" : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"}`}
+                className={`min-w-40 max-w-full flex-1 rounded-lg border px-3 py-1.5 text-sm font-medium sm:flex-none ${dark ? "border-white/25 bg-[var(--brand)] text-white" : "border-[var(--brand-line)] bg-white text-[var(--brand-ink)]"}`}
               >
                 {tenants.length === 0 && <option value={restaurantId}>Café Agrabad</option>}
                 {tenants.map((tenant) => (
@@ -2271,7 +2271,7 @@ function CustomerView({
         </p>
       )}
 
-      <section aria-label="Menu" className="mt-2 grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Menu" className="mt-2 grid items-stretch gap-x-8 md:grid-cols-2 xl:grid-cols-3">
         {menu.length === 0 && (
           <div className="py-6 md:col-span-2 xl:col-span-3">
             <EmptyState
@@ -2295,8 +2295,8 @@ function CustomerView({
                 <img src={m.imageUrl} alt={m.name} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }}
                   className="h-[72px] w-[72px] shrink-0 rounded-xl object-cover sm:h-24 sm:w-24" />
               )}
-              <div className="min-w-0 flex-1">
-                <h2 className="font-serif-display text-lg font-bold text-[var(--brand-ink)]">{m.name}</h2>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <h2 className="font-serif-display text-lg font-bold leading-snug text-[var(--brand-ink)]">{m.name}</h2>
                 <p className="mt-0.5 text-sm text-[var(--dim)]">{m.description}</p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--dim)]">
                   <span className="inline-flex items-center gap-1"><Star size={12} aria-hidden /> {m.rating.toFixed(1)}</span>
@@ -2311,7 +2311,7 @@ function CustomerView({
                   {hasModifiers && <span className="font-semibold text-[var(--brand)]">{t("Size / add-on আছে", "Size / add-ons")}</span>}
                   {!m.available && <span className="font-semibold">{t("এখন নেই", "Unavailable")}</span>}
                 </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5">
                 <p className="text-lg font-bold text-[var(--brand-ink)]">{money(m.price)}</p>
                 {qty === 0 || hasModifiers ? (
                   <button
@@ -2702,10 +2702,10 @@ function WaiterHelp({
         {call ? `${statusText} — ${waiterReasonLabel(call.reason, lang)}` : t("ওয়েটার ডাকুন · সাহায্য লাগবে", "Call waiter · Need help")}
       </button>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-safe">
-        <div className={`mx-auto flex max-w-3xl justify-end px-4 lg:max-w-6xl ${cartCount > 0 ? "pb-28" : "pb-4"}`}>
+        <div className={`mx-auto flex max-w-3xl justify-end px-4 lg:max-w-6xl ${cartCount > 0 ? "pb-28" : "pb-5"}`}>
           <button type="button" aria-label="Call waiter — need help (floating button)"
             onClick={() => setOpen(true)}
-            className={`pointer-events-auto flex min-h-14 items-center gap-2 rounded-full px-5 py-3.5 text-base font-bold shadow-lg ${
+            className={`pointer-events-auto flex min-h-12 items-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-lg sm:min-h-14 sm:px-5 sm:text-base ${
               call && call.status === "waiting"
                 ? "bg-[var(--brand-ink)] text-[#eef3ef] motion-safe:animate-pulse"
                 : "bg-[var(--brand)] text-[var(--on-accent)]"
@@ -5605,10 +5605,10 @@ function ChefView({
   return (
     <main className="kds-board min-h-screen px-3 pb-12 text-white sm:px-5 lg:px-7"
       style={{ background: mixHex(data.brand.baseColor, "#000000", 0.62) }}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-white/15 py-4">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-white/15 py-4 sm:gap-x-4">
         <LogoMark name={data.brand.restaurantName} logoUrl={data.brand.logoUrl} size={48} />
         <div className="min-w-0 flex-1">
-          <h1 className="font-serif-display text-2xl font-bold leading-tight sm:text-3xl">
+          <h1 className="font-serif-display break-words text-xl font-bold leading-tight sm:text-3xl">
             {t("কিচেন", "Kitchen")} <span className="opacity-60">·</span> {data.brand.restaurantName}
           </h1>
           <p className="text-sm text-white/75">
@@ -5616,9 +5616,9 @@ function ChefView({
                "New orders appear automatically with a sound. One tap moves a card to the next stage.")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label={t("অর্ডারের সারসংক্ষেপ", "Order summary")}>
+        <div className="demo-nav col-span-full order-last flex items-center gap-2 overflow-x-auto pb-1 lg:col-span-1 lg:order-none lg:flex-wrap lg:overflow-visible lg:pb-0" aria-label={t("অর্ডারের সারসংক্ষেপ", "Order summary")}>
           {columns.map((col) => (
-            <span key={col.status} className="rounded-full bg-white/12 px-3.5 py-2 text-sm font-bold ring-1 ring-white/20">
+            <span key={col.status} className="shrink-0 whitespace-nowrap rounded-full bg-white/12 px-3.5 py-2 text-sm font-bold ring-1 ring-white/20">
               {col.title} · {data.orders.filter((o) => o.status === col.status).length}
             </span>
           ))}
@@ -5961,7 +5961,7 @@ function WaiterAlarmBanner({
         );
       })}
       {waiting.length > 0 && (
-        <div className="flex justify-end">
+        <div className="flex justify-start sm:justify-end">
           <button type="button" aria-pressed={muted} aria-label={muted ? "Unmute waiter alarm sound" : "Mute waiter alarm sound"}
             onClick={() => { setMuted((m) => !m); unlockAlarmAudio(); }}
             className="min-h-11 rounded-full border border-[var(--brand-line)] bg-white px-4 py-2 text-sm font-semibold text-[var(--brand-ink)] shadow">
@@ -6094,7 +6094,7 @@ function ManagerView({
       {qrPreview && <QrPreviewModal preview={qrPreview} onClose={() => setQrPreview(null)} />}
       <div className="lg:flex lg:gap-8">
         <aside className="hidden w-52 shrink-0 lg:block">
-          <nav aria-label={t("ম্যানেজার অংশ", "Manager sections")} className="sticky top-6 space-y-1 pt-6">
+          <nav aria-label={t("ম্যানেজার অংশ", "Manager sections")} className="sticky top-48 space-y-1 pt-6 xl:top-44">
             {MANAGER_NAV.filter((n) => n.main).map((n) => (
               <button
                 key={n.id}
@@ -6203,8 +6203,8 @@ function ManagerView({
           [t("আজ gateway fee", "Gateway fees today"), money(data.todayFees)],
           [t("টেবিল", "Tables"), `${data.tenant.tableCount} / ${data.tenant.maxTables}`],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-[var(--brand)] p-4 text-[var(--on-accent)]">
-            <p className="text-xs uppercase tracking-widest opacity-75">{label}</p>
+          <div key={label} className="flex min-w-0 flex-col rounded-xl bg-[var(--brand)] p-4 text-[var(--on-accent)]">
+            <p className="min-h-8 text-xs uppercase leading-4 tracking-widest opacity-75">{label}</p>
             <p className="mt-1 text-2xl font-bold">{value}</p>
           </div>
         ))}
@@ -10867,8 +10867,8 @@ function PlatformView({
           ["Setup fees collected", money(data.kpis.setupFeesCollected)],
           ["Setup fees pending", money(data.kpis.setupFeesPending)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-[var(--brand)] p-4 text-[var(--on-accent)]">
-            <p className="text-xs uppercase tracking-widest opacity-75">{label}</p>
+          <div key={label} className="flex min-w-0 flex-col rounded-xl bg-[var(--brand)] p-4 text-[var(--on-accent)]">
+            <p className="min-h-8 text-xs uppercase leading-4 tracking-widest opacity-75">{label}</p>
             <p className="mt-1 text-2xl font-bold">{value}</p>
           </div>
         ))}

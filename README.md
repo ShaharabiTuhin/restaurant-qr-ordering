@@ -52,7 +52,28 @@ Tuhin's future projects:
   Portfolio/GitHub/LinkedIn, no phone), placed after the content so
   chef/POS workflow is never blocked.
 
-## Demo without login fix — changelog 31 Dec 2026 (latest)
+## Full UI/UX overlap audit — changelog 31 Dec 2026 (latest)
+
+- Screenshot-audited landing/customer/chef/manager/admin/profile on
+  desktop (1440px) and mobile (390px), manager/owner dashboards opened
+  via demo PIN (Fill demo info 1234/9999, PIN gate kept).
+- Header stays one row on phones (subpage restaurant name hidden <480px,
+  compact Login/language), demo switcher is a clean snap-scroll row with
+  no visible scrollbar, tenant picker no longer squeezes shut.
+- Chef heading is a fixed grid (title never displaced), order-summary
+  chips scroll in one row; manager sidebar sticky offset clears the
+  always-on header; alarm pill aligns left on phones.
+- Menu cards equal-height with the price/Add row pinned to the bottom;
+  KPI cards equal height with reserved label space; waiter FAB smaller;
+  sync strip compact and centred on phones.
+- Systematic CSS guards: grid/flex children shrink (`min-width: 0`),
+  long words wrap, images keep their box (`object-fit: cover`), tables
+  capped to viewport, modals inside phone viewport, footers clear the
+  fixed bottom nav. Re-screenshot verified: no horizontal overflow on
+  any screen at either width. (Food photos are Unsplash CDN — if one
+  fails it hides instead of leaving a broken box.)
+
+## Demo without login fix — changelog 31 Dec 2026
 
 - **Root cause:** demo mode was tied to "no Supabase env", so on the
   live site (backend configured) the switcher disappeared for
